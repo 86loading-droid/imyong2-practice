@@ -1,6 +1,8 @@
 # 특수 임용 2차 면접 연습 (학생용 공개 주소)
 
-주소: https://86loading-droid.github.io/imyong2-practice/
+주소(학생 안내용): https://imyong2-practice.netlify.app/
+
+이 저장소는 원본 보관용입니다. 배포는 Netlify 프로젝트 imyong2-practice(86loading's team)에 index.html·config.js를 zip으로 올려서 합니다.
 
 | 파일 | 역할 |
 |---|---|
@@ -16,7 +18,7 @@
 - 30초마다 새 기록을 불러옴.
 
 ## 갱신(자동 연계)
-Claude 연습실을 고칠 때마다 `python3 tools/build.py <원본>` 후 main 에 올리면 GitHub Pages 가 1분 안에 다시 배포합니다.
+Claude 연습실을 고칠 때마다 `python3 tools/build.py <원본>` 후 main 에 올리고, 같은 두 파일을 zip으로 Netlify imyong2-practice 의 Deploys 화면에 올립니다(배포 1회 15크레딧).
 
 ## Claude 연습실에서만 되는 것
 AI 채점·AI 피드백·받아쓰기: https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe
