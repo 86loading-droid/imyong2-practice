@@ -1412,23 +1412,25 @@ function pubLogout(){try{localStorage.removeItem('mj_cred')}catch(e){}location.r
 function introHTML(){
   if(!PUB())return'';
   const on=!!(S.db&&S.uid);
-  const err={wrong_pin:'비밀번호가 맞지 않습니다.',locked:'비밀번호를 5번 틀려 10분 동안 잠겼습니다.',bad_sid:'학번은 숫자·영문 4~20자로 입력하세요.',bad_pin:'비밀번호는 4자 이상입니다.'};
+  const err={wrong_pin:'비밀번호가 맞지 않습니다.',locked:'비밀번호를 5번 틀려 10분 동안 잠겼습니다.',bad_sid:'학번은 숫자와 영문을 함께 씁니다(예: 25B2004). 한글 자판이면 영문으로 바꿔 입력하세요.',bad_pin:'비밀번호는 4자 이상입니다.'};
   const msg=S.loginErr?(err[S.loginErr]||('연결 오류: '+String(S.loginErr).slice(0,80))):'';
   const sidMask=on&&S.cred?S.cred.sid.replace(/.(?=.{3})/g,'*'):'';
   return `<section class="pubintro" aria-label="이용 안내" style="border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;margin:0 0 16px">
 <h3 style="margin:0 0 6px;font-size:18px">이용 안내</h3>
 <ul style="margin:0 0 10px;padding-left:20px;line-height:1.6">
-<li>학번과 비밀번호로 들어오면 답안·채점 기록·모범 답안이 저장되어 다른 기기에서도 이어서 볼 수 있습니다. 처음 입력한 비밀번호가 내 비밀번호가 됩니다.</li>
+<li>학번은 숫자와 영문을 함께 그대로 씁니다(예: 25B2004). 학번과 비밀번호로 들어오면 답안·채점 기록·모범 답안이 저장되어 다른 기기에서도 이어서 볼 수 있습니다. 처음 입력한 비밀번호가 내 비밀번호가 됩니다.</li>
 <li>다른 수험생에게는 학번이 아니라 동물 별칭만 보입니다.</li>
 <li>수업실연 메뉴에서 카메라를 바로 켜서 동선·시선·손짓·몸짓·언어적 지원을 분석할 수 있습니다. 영상은 저장하지 않습니다.</li>
 <li>AI 채점과 AI 피드백은 <a href="https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe" target="_blank" rel="noopener">Claude 연습실</a>(구글 로그인)에서 쓸 수 있습니다.</li>
 </ul>
 ${on?`<p style="margin:0">학번 ${esc(sidMask)}(별칭 ${esc(S.nick||'')})의 기록을 저장하고 있습니다. <button type="button" id="plo">나가기</button></p>`:
-`<form id="plf" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><label style="display:flex;flex-direction:column;gap:2px">학번<input id="psid" inputmode="numeric" autocomplete="username" required minlength="4" maxlength="20" style="min-width:140px"></label><label style="display:flex;flex-direction:column;gap:2px">비밀번호(4자 이상)<input id="ppin" type="password" autocomplete="current-password" required minlength="4" style="min-width:140px"></label><button class="pri" type="submit">들어가기</button></form>${msg?`<p class="err" role="alert" style="margin:8px 0 0">${esc(msg)}</p>`:''}`}
+`<form id="plf" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><label style="display:flex;flex-direction:column;gap:2px">학번(숫자+영문, 예: 25B2004)<input id="psid" inputmode="text" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="25B2004" required minlength="4" maxlength="20" style="min-width:140px;text-transform:uppercase"><small id="psidh" style="color:var(--mut,#666)"></small></label><label style="display:flex;flex-direction:column;gap:2px">비밀번호(4자 이상)<input id="ppin" type="password" autocomplete="current-password" required minlength="4" style="min-width:140px"></label><button class="pri" type="submit">들어가기</button></form>${msg?`<p class="err" role="alert" style="margin:8px 0 0">${esc(msg)}</p>`:''}`}
 </section>`;
 }
 function bindIntro(){
-  const f=document.getElementById('plf');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='확인 중';S.loginErr=null;try{await pubLogin(document.getElementById('psid').value,document.getElementById('ppin').value)}catch(er){S.loginErr=er&&er.code||'error'}route()};
+  const sidIn=document.getElementById('psid'),sidH=document.getElementById('psidh');const sidOk=v=>/^[0-9A-Za-z]+$/.test(v)&&/[0-9]/.test(v)&&/[A-Za-z]/.test(v);
+  if(sidIn&&sidH)sidIn.oninput=()=>{const v=sidIn.value.trim();sidH.textContent=!v?'':/[ㄱ-ㅎ가-힣]/.test(v)?'한글이 들어갔습니다. 영문 자판으로 바꾸세요.':(/[A-Za-z]/.test(v)?'영문 ✓':'영문 없음')+' · '+(/[0-9]/.test(v)?'숫자 ✓':'숫자 없음')};
+  const f=document.getElementById('plf');if(f)f.onsubmit=async e=>{e.preventDefault();if(sidIn&&!sidOk(sidIn.value.trim())){S.loginErr='bad_sid';route();return}const b=f.querySelector('button');b.disabled=true;b.textContent='확인 중';S.loginErr=null;try{await pubLogin(document.getElementById('psid').value,document.getElementById('ppin').value)}catch(er){S.loginErr=er&&er.code||'error'}route()};
   const o=document.getElementById('plo');if(o)o.onclick=pubLogout;
 }
 /* ---------- capabilities ---------- */
