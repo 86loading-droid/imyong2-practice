@@ -188,7 +188,7 @@ dialog#fbd{border:1px solid var(--line);border-radius:10px;background:var(--pape
       <a href="#today">오늘의 문제</a>
       <a href="#practice">기출 연습</a>
       <a href="#mock">실전 모의고사</a>
-      <a href="#demo">수업실연 분석 <small class="dev">개발 중</small></a>
+      <a href="#demo">수업실연 분석</a>
       <a href="#analysis">기출 분석</a>
       <a href="#region">지역별 2차 시험</a>
       <a href="#others">다른 수험생 답</a>
@@ -1050,7 +1050,7 @@ function demo2HTML(R,G){
   <p class="note">시선 색: 파랑 왼쪽 · 초록 가운데 · 보라 오른쪽 · 노랑 아래 · 주황 옆으로 돌림 · 빨강 등 돌림. 지원 점: 파랑 언어 · 노랑 몸짓·시범 · 빨강 신체.</p>`;
 }
 function demoView(main){
-  main.innerHTML=`<h2>2차 수업실연 분석 <small class="dev">개발 중</small></h2><div class="hint">교사 한 사람만 나오도록 휴대폰을 교실 뒤쪽 가운데, 가슴 높이 이상에 고정하고 머리부터 무릎까지 들어오게 찍으세요. 편집하지 않은 원본 영상을 쓰세요.</div><p class="sub">몸 33곳·얼굴·두 손의 손가락 마디를 따라가는 분석 모델(구글 MediaPipe Holistic)로 동선, 시선, 손짓, 몸짓을 재고, 소리로 말 빠르기·쉼·크기·억양을 잽니다. 받아쓰기를 넣으면 AI가 언어적 지원과 신체적 지원을 나누고 지원 정도(1~6단계)를 평가합니다. 영상과 소리는 이 기기 메모리 안에서만 분석하고 저장하지 않습니다.</p>
+  main.innerHTML=`<h2>2차 수업실연 분석</h2><div class="hint">교사 한 사람만 나오도록 휴대폰을 교실 뒤쪽 가운데, 가슴 높이 이상에 고정하고 머리부터 무릎까지 들어오게 찍으세요. 편집하지 않은 원본 영상을 쓰세요.</div><p class="sub">몸 33곳·얼굴·두 손의 손가락 마디를 따라가는 분석 모델(구글 MediaPipe Holistic)로 동선, 시선, 손짓, 몸짓을 재고, 소리로 말 빠르기·쉼·크기·억양을 잽니다. 받아쓰기를 넣으면 AI가 언어적 지원과 신체적 지원을 나누고 지원 정도(1~6단계)를 평가합니다. 영상과 소리는 이 기기 메모리 안에서만 분석하고 저장하지 않습니다.</p>
   <div class="grid2"><div class="panel"><h2 style="font-size:19px">실연 영상</h2>
    <label for="dq" style="font-size:14px;color:var(--mute)">실연 문제·조건·학생 특성(선택, 넣으면 지원 정도가 학생에게 맞는지까지 평가합니다)</label><textarea id="dq" style="min-height:90px" placeholder="예) 초등 3학년 과학 「자석의 성질」, 활동 2 실연. 학생 A: 지적장애, 소근육 어려움으로 자석을 쥐기 어려움"></textarea>
    <div class="tset"><span>분석 간격</span><select id="dstep" style="min-height:40px;font:15px 'IBM Plex Sans KR',sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 8px"><option value="0.5">정밀(0.5초마다)</option><option value="1">빠름(1초마다)</option></select></div>
