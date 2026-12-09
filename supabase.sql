@@ -84,3 +84,13 @@ $$;
 
 revoke all on function mj_login(text,text), mj_put(text,text,text,text,jsonb), mj_list(text), mj_get(text,text,text,text), mj_ping() from public;
 grant execute on function mj_login(text,text), mj_put(text,text,text,text,jsonb), mj_list(text), mj_get(text,text,text,text), mj_ping() to anon, authenticated;
+
+-- (12-09 추가) 증분 조회: p_since 이후 바뀐 문서만. 동시 접속 때 전송량을 줄임
+create index if not exists mj_docs_col_updated on mj_docs(col, updated);
+create or replace function mj_since(p_col text, p_since timestamptz)
+returns jsonb language sql security definer set search_path = public as $$
+  select jsonb_build_object('now', now(), 'rows', coalesce((select jsonb_agg(jsonb_build_object('id',id,'data',data,'updated',updated))
+    from mj_docs where col = p_col and p_col in ('answers','models','insights') and (p_since is null or updated > p_since - interval '5 seconds')), '[]'::jsonb));
+$$;
+revoke all on function mj_since(text,timestamptz) from public;
+grant execute on function mj_since(text,timestamptz) to anon, authenticated;
