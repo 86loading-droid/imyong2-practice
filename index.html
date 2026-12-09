@@ -528,11 +528,12 @@ function practice(x,host,opts={}){
   // dictation
   let listening=false;const mic=$('mic');
   const stopMic=()=>{if(listening&&S.dict){S.dict.stop().catch(()=>{})}};
-  if(S.dict){mic.hidden=false;
+  if(!S.dict&&PUB()){$('pt').textContent='이 브라우저는 음성 인식을 지원하지 않습니다. 휴대폰 키보드의 마이크 버튼을 눌러 말하면 글자로 바뀝니다. 크롬·사파리로 열면 「말하기」 버튼이 나옵니다.'}
+  if(S.dict){mic.hidden=false;if(S.dict.web)$('grade').textContent='채점(루브릭)';
     mic.onclick=()=>{if(listening){stopMic();return}
       const p=S.dict.start({language:'ko'});mic.disabled=true;
-      p.then(()=>{mic.disabled=false}).catch(e=>{mic.disabled=false;$('pt').textContent=e&&e.code==='not_granted'?'마이크 사용이 허용되지 않았습니다. 직접 입력해 주세요.':'받아쓰기를 시작하지 못했습니다. 직접 입력해 주세요.';if(e&&(e.code==='not_granted'||e.code==='unavailable'))mic.hidden=true})};
-    S.dictHandlers={partial:t=>{$('pt').textContent=t},final:t=>{ans.value+=(ans.value&&!/\s$/.test(ans.value)?' ':'')+t;$('pt').textContent='';cnt()},state:(st)=>{listening=st==='listening'||st==='starting';mic.classList.toggle('on',listening);mic.textContent=listening?'받아쓰기 멈춤':'말하기(받아쓰기)'}};
+      p.then(()=>{mic.disabled=false}).catch(e=>{mic.disabled=false;$('pt').textContent=(e&&e.code==='not_granted'?'마이크 사용이 허용되지 않았습니다. 주소창 왼쪽 자물쇠에서 마이크를 허용하거나, ':'이 브라우저에서 음성 인식을 시작하지 못했습니다. ')+'휴대폰 키보드의 마이크 버튼을 눌러 말해도 글자로 바뀝니다.';if(e&&(e.code==='not_granted'||e.code==='unavailable'))mic.hidden=true})};
+    S.dictHandlers={partial:t=>{$('pt').textContent=t},final:t=>{ans.value+=(ans.value&&!/\s$/.test(ans.value)?' ':'')+t;$('pt').textContent='';cnt()},state:(st)=>{const was=listening;listening=st==='listening'||st==='starting';mic.classList.toggle('on',listening);mic.textContent=listening?'받아쓰기 멈춤':'말하기(받아쓰기)';if(listening)$('pt').textContent=S.dict&&S.dict.web?'듣고 있습니다. 말을 마치면 「받아쓰기 멈춤」을 누르세요.':'';if(was&&!listening&&ans.value.replace(/\s/g,'').length>=10){const o=mineOf(x.id);if(!o||o.text!==ans.value)saveAnswer(x.id,ans.value,null)}}};
   }
   $('tabtn').onclick=()=>{if(ans.value.replace(/\s/g,'').length<10){$('res').innerHTML='<p class="err">답변을 먼저 말하거나 입력하세요.</p>';return}$('res').innerHTML=taHTML(ta(ans.value,x))};
   $('grade').onclick=()=>grade(x,ans.value,$('res'),$('grade'),()=>{$('s2').classList.remove('on');$('s1').classList.remove('on');$('s3').classList.add('on')});
@@ -724,7 +725,7 @@ function gradeHTML(g,x){
   const vm={'충족':'ok','부분':'mid','미흡':'no'};
   const doms=(Array.isArray(g.domains)?g.domains:[]).map(d=>{const l=Math.max(1,Math.min(5,Number(d.level)||0));const w=(RUB.find(r=>r[0]===d.name)||[])[1];return `<div>${esc(d.name)}${w?` <span class="sub" style="font-size:12px">(${w}점 중 약 ${(w*l/5).toFixed(1)})</span>`:''}</div><div class="pips">${[1,2,3,4,5].map(k=>`<i class="${k<=l?'f':''}"></i>`).join('')}</div>${Array.isArray(d.subs)&&d.subs.length?`<div style="grid-column:1/-1;margin:2px 0 8px">${d.subs.map(s=>`<div class="vi ${vm[s.verdict]||'mid'}" style="padding:6px 10px;margin-top:4px;font-size:14px"><b>${esc(s.verdict)}</b>${esc(s.name)}${s.quote?` <span class="sub" style="font-size:13px">「${esc(s.quote)}」</span>`:''}${s.tip?`<div style="font-size:13px;margin-top:2px">${esc(s.tip)}</div>`:''}</div>`).join('')}</div>`:''}`}).join('');
   const sc=scoreOf(g);const w=x?ptOf(x):null;
-  return `${sc!=null?`<div class="score"><div class="n">${sc}<small> / 100</small></div><div class="d">AI 판단 점수 · 요구 항목 충족률 ${covOf(g)}%${w?`<br>${esc(w.r)} 면접 환산: 문항당 ${w.per}점 중 약 ${(w.per*sc/100).toFixed(1)}점`:''}<br>AI 채점은 참고용이며 실제 채점과 다를 수 있습니다</div></div>`:''}<div class="verd">${items}</div>${doms?`<div class="dom">${doms}</div>`:''}${g.strength?`<div class="box"><strong>잘한 점</strong>\n${esc(g.strength)}</div>`:''}${g.fix?`<div class="box"><strong>고칠 점</strong>\n${esc(g.fix)}</div>`:''}${g.outline?`<div class="box"><strong>두괄식 답변 뼈대</strong>\n${esc(g.outline)}</div>`:''}${g.ta?taHTML(g.ta):''}`;
+  return `${sc!=null?`<div class="score"><div class="n">${sc}<small> / 100</small></div><div class="d">${g.auto?'자동 채점 점수(루브릭 규칙 적용)':'AI 판단 점수'} · 요구 항목 충족률 ${covOf(g)}%${w?`<br>${esc(w.r)} 면접 환산: 문항당 ${w.per}점 중 약 ${(w.per*sc/100).toFixed(1)}점`:''}<br>${g.auto?'말한 내용에서 요구 항목·루브릭 지표가 드러나는지 글자로 판정한 참고 점수입니다. 실제 면접 채점과 다를 수 있습니다':'AI 채점은 참고용이며 실제 채점과 다를 수 있습니다'}</div></div>`:''}<div class="verd">${items}</div>${doms?`<div class="dom">${doms}</div>`:''}${g.strength?`<div class="box"><strong>잘한 점</strong>\n${esc(g.strength)}</div>`:''}${g.fix?`<div class="box"><strong>고칠 점</strong>\n${esc(g.fix)}</div>`:''}${g.outline?`<div class="box"><strong>두괄식 답변 뼈대</strong>\n${esc(g.outline)}</div>`:''}${g.ta?taHTML(g.ta):''}`;
 }
 async function gradeCore(x,text){
   const doms=Object.entries(RUBD).map(([k,v])=>k+': '+v.map(s=>s[0]+'('+s[1]+')').join('; ')).join('\n');
@@ -751,7 +752,7 @@ JSON만 답하세요. 형식: {"score":72,"items":[{"name":"요구 항목 이름
 }
 async function grade(x,text,out,btn,after){
   if(text.replace(/\s/g,'').length<20){out.innerHTML='<p class="err">답변이 너무 짧습니다. 20자 이상 말하거나 입력해 주세요.</p>';return}
-  if(!S.sample){out.innerHTML='<p class="err">이 화면에서는 AI 채점을 쓸 수 없습니다. 아래 텍스트 분석과 평가 기준으로 스스로 점검하세요.</p>'+taHTML(ta(text,x));await saveAnswer(x.id,text,null);return}
+  if(!S.sample){const g=localGrade(x,text);out.innerHTML=gradeHTML(g,x);after&&after();await saveAnswer(x.id,text,g);return}
   btn.disabled=true;out.innerHTML='<p class="sub">요구 항목별로 채점하고 있습니다…</p>';
   try{
     const g=await gradeCore(x,text);
@@ -767,7 +768,7 @@ const covOf=g=>{const it=Array.isArray(g&&g.items)?g.items:[];if(!it.length)retu
 const scoreOf=g=>{if(!g)return null;const n=Number(g.score);return isFinite(n)&&n>=0?Math.max(0,Math.min(100,Math.round(n))):(Array.isArray(g.items)&&g.items.length?covOf(g):null)};
 const ptOf=x=>{const r=S.reg;if(!r||r==='전체'||!RG[r])return null;const m=RG[r][side(x.lv)].m;if(!m)return null;const n=m[1]||4;return {r,per:+(m[0]/n).toFixed(1)}};
 async function saveAnswer(id,text,g){
-  const old=mineOf(id)||{};const gg=g||old.grade||null;const att=[...(Array.isArray(old.att)?old.att:[])];
+  const old=mineOf(id)||{};const gg=g||(text===old.text?old.grade:null)||null;const att=[...(Array.isArray(old.att)?old.att:[])];
   if(g||text!==old.text)att.unshift({at:Date.now(),score:g?scoreOf(g):null,cov:g?covOf(g):null,len:text.replace(/\s/g,'').length,reg:S.reg});
   const prev=[...(Array.isArray(old.prev)?old.prev:[])];if(old.text&&old.text!==text&&old.grade)prev.unshift({text:old.text.slice(0,1500),score:scoreOf(old.grade),at:old.at||0});
   const rec={text,at:Date.now(),grade:gg,score:scoreOf(gg),att:att.slice(0,10),reg:S.reg,prev:prev.slice(0,2)};
@@ -1505,9 +1506,95 @@ function bindIntro(){
   const f=document.getElementById('plf');if(f)f.onsubmit=async e=>{e.preventDefault();if(sidIn&&!sidOk(sidIn.value.trim())){S.loginErr='bad_sid';route();return}const b=f.querySelector('button');b.disabled=true;b.textContent='확인 중';S.loginErr=null;try{await pubLogin(document.getElementById('psid').value,document.getElementById('ppin').value)}catch(er){S.loginErr=er&&er.code||'error'}route()};
   const o=document.getElementById('plo');if(o)o.onclick=pubLogout;
 }
+/* ---------- 공개 주소: 휴대폰 브라우저 음성 인식(녹음 파일은 만들지 않고 글자만 받음) ---------- */
+function webDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  const android=/Android/i.test(navigator.userAgent);
+  let rec=null,want=false,stopRes=null;
+  const H=()=>S.dictHandlers||{};
+  const make=()=>{const r=new SR();r.lang='ko-KR';r.interimResults=true;r.continuous=!android;r.maxAlternatives=1;
+    r.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();if(!t)continue;if(e.results[i].isFinal){H().final&&H().final(t)}else part+=t+' '}H().partial&&H().partial(part.trim())};
+    r.onend=()=>{if(want){try{r.start();return}catch(err){}}want=false;rec=null;H().state&&H().state('idle');if(stopRes){stopRes();stopRes=null}};
+    return r};
+  return {web:true,
+    start(){return new Promise((res,rej)=>{if(rec){res();return}want=true;rec=make();
+      let first=true;rec.onstart=()=>{H().state&&H().state('listening');if(first){first=false;res()}};
+      rec.onerror=ev=>{const c=ev.error;if(c==='no-speech'||c==='aborted')return;if(c==='not-allowed'||c==='service-not-allowed'){want=false;rej({code:'not_granted'});return}if(c==='network'){want=false;rej({code:'unavailable'});return}};
+      try{rec.start()}catch(err){want=false;rec=null;rej({code:'unavailable'});return}
+      setTimeout(()=>{if(first){first=false;want=false;try{rec&&rec.abort()}catch(e){}rec=null;rej({code:'unavailable'})}},6000)})},
+    stop(){return new Promise(res=>{want=false;if(!rec){res();return}stopRes=res;try{rec.stop()}catch(e){res()}setTimeout(()=>{if(stopRes){stopRes();stopRes=null}},2500)})}
+  };
+}
+/* ---------- 공개 주소: 규칙 기반 자동 채점(AI 없이 루브릭 적용) ---------- */
+const CUE=[
+ [/문제점|문제|원인|어려움|한계|잘못/,/(문제|원인|어려움|부족|않|못|한계|잘못|어긋|소외|낮)/],
+ [/해결|방안|지도|지원|전략|방법|대처|대응/,/(하겠습니다|겠습니다|지원|제공|활용|실시|적용|지도|방안|하도록|안내|조정|마련)/],
+ [/이유|근거|까닭/,/(때문|이유|근거|왜냐하면|따라서|그래서)/],
+ [/노력|자기계발|신장|기르/,/(노력|연수|학습공동체|배우|참여|성찰|연구|공부|길러)/],
+ [/선택|입장|고르|선호/,/(선택|입장|지지|동의|생각합니다|하겠습니다|고르)/],
+ [/사례|예시|경험/,/(예를 들어|예컨대|사례|경험|실제로|봉사|실습)/],
+ [/역량|능력|자질|전문성/,/(역량|능력|자질|전문성|태도)/],
+ [/유의|주의|고려/,/(유의|주의|조심|고려|신경)/],
+ [/의미|중요성|필요성|가치/,/(의미|중요|필요|가치)/]
+];
+const DOMK={'교직관 및 교사 인성':/교직|사명|교사상|인성|윤리|책임|교육관/,'특수교육 전문성':/법|교육과정|개별화|정책|IEP|진단|평가/,'학생 이해 및 개별화교육':/학생|장애|특성|개별|수준|강점/,'교육적 문제해결 능력':/문제|해결|상황|갈등|방안|대처/,'통합교육 및 협력 역량':/통합|협력|일반교사|담임|협의|원적/,'행동지원 및 생활지도':/행동|생활|규칙|안전|폭력|또래|위기/,'학부모 및 교육공동체 소통':/학부모|보호자|부모|상담|지역|민원|소통/};
+const SUBK={
+ '교직관·교육철학':/(교육관|교육철학|교사란|믿습니다|생각합니다|신념)/,'교사로서의 책임감':/(책임|끝까지|포기하지|제 몫|교사의 역할)/,'공감 및 인성':/(공감|마음|감정|입장|존중|경청|속상)/,'교직 윤리의식':/(인권|개인정보|공정|윤리|법적|의무|차별)/,
+ '특수교육 관련 법령':/(특수교육법|법\s?제?\d+조|조항|시행령|장애인복지법|법률)/,'특수교육 교육과정':/(공통 교육과정|기본 교육과정|선택 중심|교육과정 조정|내용 조정|방법 조정|평가 조정)/,'개별화교육계획':/(개별화교육|IEP|개별화교육지원팀|현행 수준|장단기 목표)/,'특수교육 정책 이해':/(정책|계획|시책|발전 계획|교육청)/,
+ '장애학생 이해':/(장애 특성|특성|강점|선호|지적장애|자폐|청각|시각|지체|정서)/,'학생 중심 교육':/(선택|자기결정|참여|주도|의사 표현|흥미)/,'개별화교육 실행':/(개별|수준별|맞춤|차별화|다른 목표|촉구|과제분석)/,'학생의 성장 지원':/(관찰|기록|평가|점검|변화|성장|포트폴리오)/,
+ '문제 상황 분석':/(문제|원인|기능|이유|파악|분석)/,'교육적 판단력':/(판단|우선|이익|최선|선택)/,'해결방안의 구체성':/(먼저|다음으로|매일|매주|주\s?\d회|\d+분|체크리스트|일과표|단계|역할|구체적으로)/,'대안 및 사후관리':/(점검|모니터링|사후|일반화|유지|대안|만약|그래도)/,
+ '통합교육 이해':/(통합교육|통합학급|사회적 통합|교육과정적 통합|함께)/,'일반교사와의 협력':/(협력교수|일반교사|담임|협의|역할 분담|팀티칭)/,'교육공동체 협력':/(관리자|실무원|지원인력|관련서비스|또래|동료)/,'교육적 지원체계 구축':/(특수교육지원센터|지원센터|교육청|지원 체계|전문가)/,
+ '긍정적 행동지원 이해':/(긍정적 행동지원|행동의 기능|기능평가|관심|회피|감각|획득)/,'문제행동 대처':/(선행사건|대체행동|후속결과|강화|예방|중재)/,'생활지도 및 사회성 교육':/(또래|사회성|규칙|생활지도|관계)/,'인권 및 안전 보호':/(안전|인권|위기|보호|신체적)/,
+ '학부모 상담':/(학부모|보호자|부모|상담|설명)/,'갈등 조정':/(갈등|조정|합의|양쪽|중재)/,'협력적 의사소통':/(알림장|정기|소통|공유|연락|면담)/,'지역사회 연계':/(지역사회|복지관|기관|직업|자원)/
+};
+function localGrade(x,text){
+  const a=ta(text,x);const t=String(text);
+  const sents=t.split(/(?<=[.?!])\s+|(?<=다)\s+(?=[가-힣])|\n+/).map(v=>v.trim()).filter(v=>v.length>3);
+  const evidRe=/(왜냐하면|때문|근거|따라서|예를 들어|구체적으로|매일|매주|\d+분|체크리스트|일과표|단계|기록|관찰|협의)/;
+  const spec=(x.it||[]).map(req=>{
+    const KL={A:'에이',B:'비',C:'씨',D:'디'};
+    const ent=[...(req.match(/(학생|교사)\s?[A-D]/g)||[]).map(e=>{const w=e.slice(0,2),L=e.slice(-1);return new RegExp(`(${w}\\s?(${L}|${KL[L]})|(${L}|${KL[L]})\\s?${w})`,'i')}),
+      ...(req.match(/(학생|교사)\s?[1-5](?!\d)/g)||[]).map(e=>{const w=e.slice(0,2),d=e.slice(-1),o=['','첫','두','세','네','다섯'][+d],k=['','일','이','삼','사','오'][+d];return new RegExp(`(${w}\\s?(${d}|${k})(?![0-9])|${d}\\s?번\\s?${w}|${o}\\s?번째\\s?${w})`)}),
+      ...(a.names||[]).filter(n=>req.includes(n)).map(n=>new RegExp(n)),...['학급 전체','학부모','보호자'].filter(w=>req.includes(w)).map(w=>new RegExp(w.replace(' ','\\s?')))];
+    const cues=CUE.filter(c=>c[0].test(req)).map(c=>c[1]);
+    const GEN=/^(문제점|문제|해결|방안|이유|근거|노력|구체적|구체적인|학생|학생들|교사|가지|대한|위한|제시문|제시문에서|드러난|자신|자신의|필요한|기르는|선택|선택한|입장|관점|사례|역할|방법|전략|가지씩|각각|전체|학급|그|이|해당|위해|통한|있는|하는|교육|수업|1가지|2가지|3가지)$/;
+    const ctok=(req.match(/[가-힣A-Za-z]{2,}/g)||[]).map(w=>w.replace(/(에서|으로|과|와|의|을|를|이|가|에|은|는|로)$/,'')).filter(w=>w.length>=2&&!GEN.test(w)).map(w=>w.slice(0,2));
+    return {req,ent,cues,ctok}});
+  const entOf=s=>spec.findIndex(o=>o.ent.some(e=>e.test(s)));
+  const items=spec.map(({req,ent,cues,ctok},ii)=>{
+    let units=[];
+    if(ent.length){sents.forEach((s,si)=>{if(ent.some(e=>e.test(s))){const blk=[s];for(let k=si+1;k<sents.length&&k<si+5;k++){const o=entOf(sents[k]);if(o>=0&&!spec[o].ent.some(e=>spec[ii].ent.includes(e))&&o!==ii)break;blk.push(sents[k])}units.push(blk.join(' '))}})}
+    else units=sents.map((s,si)=>s+' '+(sents[si+1]||''));
+    const tokOk=u=>!ctok.length||ctok.some(w=>u.includes(w));
+    const full=units.filter(u=>tokOk(u)&&cues.every(r=>r.test(u)));
+    const part=units.filter(u=>tokOk(u)&&(!cues.length||cues.some(r=>r.test(u))));
+    let verdict,comment;const show=u=>u.slice(0,40)+(u.length>40?'…':'');
+    if(!part.length){verdict='누락';comment=`「${req}」에 해당하는 말을 찾지 못했습니다. ${ent.length?'제시문 인물을 직접 짚으며 ':''}이 항목을 따로 말해 주세요.`}
+    else if(full.length&&full.some(u=>evidRe.test(u))){verdict='적절';comment=`「${show(full[0])}」에서 이 항목을 근거와 함께 말했습니다.`}
+    else{verdict='근거 부족';comment=full.length?'언급은 했지만 이유나 실행 방법(누가·언제·어떻게)이 약합니다. 「예를 들어」, 「왜냐하면」으로 한 문장 더 붙여 보세요.':`「${show(part[0])}」에서 일부만 말했습니다. 이 항목이 요구한 내용을 모두 말해 주세요.`}
+    return {name:req,verdict,comment}});
+  const ctx=(x.q||'')+' '+(x.p||'')+' '+(x.it||[]).join(' ');
+  const rel=Object.keys(DOMK).map(k=>({k,n:(ctx.match(new RegExp(DOMK[k].source,'g'))||[]).length})).sort((p,q)=>q.n-p.n).slice(0,2).map(o=>o.k);
+  rel.push('의사소통 및 면접 태도');
+  const form={'논리적 답변 구성':a.head,'답변의 명료성':a.needN?a.enumN>=a.needN:a.enumN>=2,'설득력 및 전문성':a.terms.length>=2&&a.evid>=1,'면접 태도':a.close&&a.filler<=2};
+  const domains=rel.map(d=>{const subs=(RUBD[d]||[]).map(([n])=>{let ok;if(d==='의사소통 및 면접 태도')ok=form[n]?2:0;else{const re=SUBK[n];const m=re?(t.match(new RegExp(re.source,'g'))||[]).length:0;ok=m>=2?2:m===1?1:0}
+      const q=ok&&d!=='의사소통 및 면접 태도'?((sents.find(s=>SUBK[n]&&SUBK[n].test(s))||'').match(SUBK[n])||[''])[0]:'';
+      return {name:n,verdict:ok===2?'충족':ok===1?'부분':'미흡',quote:q,tip:ok===2?'':'이 지표가 드러나는 말을 한 문장 넣어 보세요'}});
+    const f=subs.filter(s=>s.verdict==='충족').length,p=subs.filter(s=>s.verdict==='부분').length;
+    const level=f===4?5:f>=3?4:(f+p)>=3?3:(f+p)>=1?2:1;return {name:d,level,subs}});
+  const cov=items.length?items.reduce((s,i)=>s+(i.verdict==='적절'?1:i.verdict==='근거 부족'?0.5:0),0)/items.length:0.5;
+  const dl=domains.reduce((s,d)=>s+d.level,0)/domains.length/5;
+  const fm=[a.head,a.needN?a.enumN>=a.needN:a.enumN>=2,a.linkPct>=30,a.close,a.filler<=2].filter(Boolean).length/5;
+  let score=Math.round(cov*60+dl*25+fm*15);const lowLink=a.linkPct<12;if(a.linkPct<8)score=Math.min(score,45);else if(a.linkPct<12)score=Math.min(score,70);if(items.some(i=>i.verdict==='누락'))score=Math.min(score,79);if(a.chars<80)score=Math.min(score,40);
+  const miss=items.filter(i=>i.verdict!=='적절').map(i=>i.name);
+  return {auto:true,score,items,domains,ta:a,
+    strength:items.filter(i=>i.verdict==='적절').length?`요구 항목 ${items.filter(i=>i.verdict==='적절').length}개를 근거와 함께 말했습니다.`+(a.head?' 첫 문장에서 답의 방향을 먼저 밝혔습니다.':''):(a.head?'첫 문장에서 답의 방향을 먼저 밝혔습니다.':''),
+    fix:(lowLink?`답에 제시문·문항의 핵심어가 거의 없어(${a.linkPct}%) 점수를 낮췄습니다. 제시문 속 학생·상황을 직접 짚어 말하세요. `:'')+(miss.length?`먼저 「${miss[0]}」을(를) 분명히 말하세요.`+(a.needN&&a.enumN<a.needN?` 요구 개수(${a.needN}개)를 「첫째, 둘째」로 세어 주세요.`:''):(a.terms.length<3?'특수교육 용어를 2~3개 정확히 넣으면 전문성이 드러납니다.':'구체적인 실행 예를 한 가지 더 붙이면 좋습니다.')),
+    outline:(x.it||[]).map((r,i)=>['첫째','둘째','셋째','넷째','다섯째'][i]+', '+r+' → 한 문장 결론 + 이유 + 실행 예').join('\n')};
+}
 /* ---------- capabilities ---------- */
 (async()=>{
-  const C=window.claude;if(!C||!C.use){if(window.MJ_SB)pubStart();return;}
+  const C=window.claude;if(!C||!C.use){S.dict=S.dict||webDict();if(window.MJ_SB)pubStart();if(S.tab==='practice'||S.tab==='demo')route();return;}
   C.use('sample').then(s=>{S.sample=s}).catch(()=>{});
   C.use('downloads').then(d=>{S.dl=d;if(S.tab==='data')route()}).catch(()=>{});
   C.use('dictation').then(d=>{if(!d)return;S.dict=d;d.onPartial(({text})=>S.dictHandlers&&S.dictHandlers.partial(text));d.onFinal(({text})=>S.dictHandlers&&S.dictHandlers.final(text));d.onState(({state})=>S.dictHandlers&&S.dictHandlers.state(state));if(['today','practice'].includes(S.tab)&&!document.querySelector('textarea:focus'))route()}).catch(()=>{});
