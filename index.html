@@ -789,6 +789,73 @@ const DEMO_RUB_HTML="\u003cdiv class=\"panel\" style=\"margin-top:16px\">\u003ch
 /* ===== 수업실연 신체적·언어적 표현 분석 (교사 한 사람만 나오는 고정 촬영 기준) =====
    frame: {t, p:[[x,y,z,v]x33]|null, f:[[x,y,z]x15]|null, l:[[x,y,z,v]x21]|null, r:[...]|null}
    f 순서: 0 코끝 1 코 2 오른눈바깥 3 오른눈안 4 왼눈안 5 왼눈바깥 6 입오른 7 입왼 8 턱위 9 이마 10 턱 11 오른뺨끝 12 왼뺨끝 13 오른눈동자 14 왼눈동자 */
+/* ---------- 행동 분류 모델(내장): 자세 랜드마크로 교사 행동을 6가지로 나눔 ---------- */
+const BEH=(()=>{
+const L=[
+ {k:'face',n:'학생 쪽 보며 설명',c:'#2f7d5b'},
+ {k:'board',n:'판서(칠판 쪽으로 돌아섬)',c:'#b5651d'},
+ {k:'back',n:'등 돌림(판서 외)',c:'#c0392b'},
+ {k:'point',n:'매체·칠판 가리키기',c:'#2b6cb0'},
+ {k:'move',n:'순회·이동(근접 지원)',c:'#7b5ea7'},
+ {k:'gest',n:'몸짓·시범',c:'#b7791f'},
+ {k:'none',n:'측정 불가',c:'#9aa0a6'}];
+const N={};L.forEach(x=>N[x.k]=x);
+function classify(fr,ar,step){
+  ar=ar||0.5625;const st=Math.max(0.1,step||0.5);
+  const raw=fr.map((F,i)=>{
+    const p=F&&F.p;if(!p)return {k:'none'};
+    const v=j=>p[j]&&p[j][3]||0;if(!(v(11)>0.5&&v(12)>0.5&&(v(23)>0.3||v(24)>0.3)))return {k:'none'};
+    const P=j=>[p[j][0],p[j][1]*ar];const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const ls=P(11),rs=P(12),lh=P(23),rh=P(24),lw=P(15),rw=P(16),le=P(13),re=P(14);
+    const ms=[(ls[0]+rs[0])/2,(ls[1]+rs[1])/2],mh=[(lh[0]+rh[0])/2,(lh[1]+rh[1])/2];const th=Math.max(0.02,d(ms,mh));
+    const turned=(rs[0]-ls[0])>0.008;
+    const wv=j=>v(j)>0.4;
+    const high=(wv(15)&&lw[1]<ms[1]-0.05*th)||(wv(16)&&rw[1]<ms[1]-0.05*th);
+    const ext=Math.max(wv(15)?d(lw,ls)/th:0,wv(16)?d(rw,rs)/th:0);
+    const lat=Math.max(wv(15)?Math.abs(lw[0]-ls[0])/th:0,wv(16)?Math.abs(rw[0]-rs[0])/th:0);
+    const aboveHip=(wv(15)&&lw[1]<mh[1]-0.15*th)||(wv(16)&&rw[1]<mh[1]-0.15*th);
+    return {turned,high,ext,lat,aboveHip,hx:mh[0],th,lw:wv(15)?lw:null,rw:wv(16)?rw:null,t:F.t};
+  });
+  const W=Math.max(1,Math.round(1/st)); /* 1초 창 */
+  const lab=raw.map((o,i)=>{
+    if(o.k==='none')return 'none';
+    if(o.turned)return o.high?'board':'back';
+    const a=raw[Math.max(0,i-W)],b=raw[Math.min(raw.length-1,i+W)];
+    if(a&&b&&a.hx!=null&&b.hx!=null){const dt=Math.max(st,(Math.min(raw.length-1,i+W)-Math.max(0,i-W))*st);if(Math.abs(b.hx-a.hx)/o.th/dt>0.8)return 'move'}
+    if(o.ext>0.9&&(o.lat>0.6||o.high))return 'point';
+    if(o.aboveHip){const pr=raw[i-1];if(pr&&pr.k!=='none'){const sp=Math.max(o.lw&&pr.lw?Math.hypot(o.lw[0]-pr.lw[0],o.lw[1]-pr.lw[1]):0,o.rw&&pr.rw?Math.hypot(o.rw[0]-pr.rw[0],o.rw[1]-pr.rw[1]):0)/o.th/st;if(sp>1.2)return 'gest'}}
+    return 'face';
+  });
+  /* 앞뒤 1초 다수결로 튀는 값 정리 */
+  const sm=lab.map((_,i)=>{const c={};lab.slice(Math.max(0,i-W),i+W+1).forEach(k=>c[k]=(c[k]||0)+1);let b=lab[i],n=-1;for(const k in c)if(c[k]>n||(c[k]===n&&k===lab[i])){n=c[k];b=k}return b});
+  const cnt={};L.forEach(x=>cnt[x.k]=0);sm.forEach(k=>cnt[k]++);
+  const valid=sm.length-cnt.none;const pct={};L.forEach(x=>pct[x.k]=sm.length?Math.round(cnt[x.k]/(x.k==='none'?sm.length:Math.max(1,valid))*100):0);
+  /* 구간: 같은 행동이 이어진 덩어리 */
+  const seg=[];sm.forEach((k,i)=>{const t=fr[i]&&fr[i].t!=null?fr[i].t:i*st;const s=seg[seg.length-1];if(s&&s.k===k)s.e=t+st;else seg.push({k,s:t,e:t+st})});
+  const backSegs=seg.filter(s=>s.k==='board'||s.k==='back');const longBack=backSegs.reduce((m,s)=>Math.max(m,s.e-s.s),0);
+  const over10=backSegs.filter(s=>s.e-s.s>=10).length;
+  const switches=seg.filter(s=>s.k!=='none').length;
+  return {labels:sm,seg,pct,valid,total:sm.length,longBack:Math.round(longBack),over10,switches,dur:Math.round(sm.length*st)};
+}
+function html(B){
+  if(!B||!B.valid)return '<p class="sub" style="margin:0">자세가 잡힌 장면이 없어 행동을 나누지 못했습니다. 교사의 어깨와 골반이 화면에 들어오게 찍어 주세요.</p>';
+  const fmt=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+  const bar=B.seg.map(s=>`<i title="${esc(N[s.k].n)} ${fmt(s.s)}~${fmt(s.e)}" style="display:block;height:100%;width:${Math.max(0.2,(s.e-s.s)/Math.max(1,B.dur)*100)}%;background:${N[s.k].c}"></i>`).join('');
+  const rows=L.filter(x=>x.k!=='none').map(x=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${x.c};margin-right:6px"></span>${esc(x.n)}</td><td style="text-align:right">${B.pct[x.k]}%</td></tr>`).join('');
+  const fb=[];
+  if(B.pct.face<50)fb.push('학생 쪽을 보며 설명한 시간이 절반에 못 미칩니다. 발문·피드백 장면에서 몸과 시선을 가상 학생 쪽으로 돌려 주세요.');
+  if(B.over10)fb.push(`칠판·자료 쪽으로 10초 넘게 돌아선 구간이 ${B.over10}번 있습니다(가장 긴 구간 ${B.longBack}초). 판서는 짧게 끊고, 쓰는 동안에도 말로 학생을 확인하세요.`);
+  else if(B.longBack)fb.push(`가장 길게 돌아선 구간은 ${B.longBack}초로, 학생 관찰이 크게 끊기지 않았습니다.`);
+  if(B.pct.point<3)fb.push('매체·칠판을 가리키는 장면이 거의 없습니다. 핵심 자료를 손으로 짚어 주면 시각적 지원이 분명해집니다.');
+  if(B.pct.move<3)fb.push('순회·이동이 거의 없습니다. 활동 중에는 가상 학생 자리로 다가가 개별 확인(근접 지원)을 보여 주세요.');
+  else if(B.pct.move>40)fb.push('이동 시간이 40%를 넘습니다. 설명할 때는 한자리에 서서 말하면 전달이 안정됩니다.');
+  return `<div style="height:18px;display:flex;border-radius:4px;overflow:hidden;background:var(--line);margin:4px 0 6px" role="img" aria-label="시간대별 행동">${bar}</div>
+<p class="note" style="margin:0 0 8px">왼쪽이 시작, 오른쪽이 끝입니다. 색 위에 손가락이나 마우스를 올리면 행동과 시각이 나옵니다. 측정 불가 ${B.pct.none}%는 비율 계산에서 뺐습니다.</p>
+<div class="scroll"><table><tr><th>행동</th><th style="text-align:right">시간 비율</th></tr>${rows}</table></div>
+${fb.length?`<ul style="margin:10px 0 0;padding-left:20px;line-height:1.6">${fb.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`;
+}
+return {classify,html,L};
+})();
 const ANA=(()=>{
 const med=a=>{const b=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:null};
 const pct=(a,q)=>{const b=a.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.max(0,Math.floor(b.length*q)))]:null};
@@ -1068,7 +1135,7 @@ function demoView(main){
    <div id="dmsg" class="sub" style="margin-top:8px"></div><div id="dprog" style="height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px" hidden><i id="dpb" style="display:block;height:100%;width:0;background:var(--board)"></i></div>
   </div><div class="panel"><h2 style="font-size:19px">분석 결과</h2><div id="dres"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div>
    <div class="row"><button class="pri" id="dsup" hidden>언어적·신체적 지원 분석(AI)</button><button id="dai" hidden>10개 영역 AI 피드백</button></div><div id="dsupr"></div><div id="dair"></div></div></div>
-  <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">행동 분류 모델 <small class="dev">개발 중</small></h2><p class="sub">교수님이 Teachable Machine(구글)으로 학습시킨 자세 모델을 붙이면, 실연 영상을 「학생 쪽을 보며 설명 · 판서하며 등 돌림 · 매체 가리키기 · 순회하며 개별 지원」 같은 행동별 시간 비율로 정리합니다.</p><label for="tmurl" style="font-size:14px;color:var(--mute)">모델 공유 주소</label><input id="tmurl" disabled placeholder="개발 중입니다" style="width:100%;font:15px 'IBM Plex Sans KR',sans-serif;padding:10px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--mute);margin-top:4px"><div class="row"><button disabled>모델 불러오기 (개발 중)</button></div></div>
+  <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">행동 분류 모델</h2><p class="sub">실연 영상의 자세로 교사 행동을 「학생 쪽 보며 설명 · 판서 · 등 돌림 · 매체·칠판 가리키기 · 순회·이동 · 몸짓·시범」으로 나눠 시간 비율과 흐름을 보여 줍니다. 어깨·팔·골반 위치와 움직임 속도로 판정하는 내장 모델이며, 0.5초마다 판정한 뒤 1초 단위로 정리합니다.</p><div id="dbeh"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">수업실연 평가에서 보는 것</h2><p class="sub" style="margin:0 0 8px">「평가 기준」 화면의 수업실연 평가표 10개 영역(영역마다 2·4·6·8·10점, 합계 100점)과 같습니다.</p><div class="scroll"><table><tr><th>순번</th><th>영역</th><th>확인할 것</th><th>이 화면에서 보는 근거</th></tr><tr><td style="text-align:center">1</td><td>도입·학습 목표</td><td>학습 목표 진술, 성취기준 재구성, 동기 유발</td><td>AI 피드백(실연 조건·장면 사진)</td></tr><tr><td style="text-align:center">2</td><td>전개: 활동 구성과 연계</td><td>활동마다 핵심 개념, 쉬운 것에서 어려운 것으로, 형성평가</td><td>시간대별 움직임 양(활동 전환 지점)</td></tr><tr><td style="text-align:center">3</td><td>정리·평가</td><td>구조화 정리, 차시 예고, 수준별 평가 실연</td><td>AI 피드백</td></tr><tr><td style="text-align:center">4</td><td>수업 자료·매체·보조공학</td><td>자료 선택과 투입 시기, 시각적 지원·보완대체의사소통·보조공학</td><td>손 제스처(매체 가리키기), 장면 사진</td></tr><tr><td style="text-align:center">5</td><td>발문·피드백</td><td>수준별 발문과 대기 시간, 가상 학생 지명, 강화·교정적 피드백</td><td>시선 분배(학생 자리 좌·중·우), 받아쓰기·3초 이상 쉼(대기 시간)</td></tr><tr><td style="text-align:center">6</td><td>의사소통(음성·신체 언어)</td><td>쉬운 어휘, 명료한 음성, 시선·자세·표정·동선</td><td>목소리 빠르기·크기·억양, 시선, 손짓(가리키기·손바닥·손가락), 몸짓(숙임·방향)</td></tr><tr><td style="text-align:center">7</td><td>수업 관리</td><td>매끄러운 전환, 제한 시간 안에 마침, 물리적 환경 조정</td><td>한자리 정지, 움직임 그래프</td></tr><tr><td style="text-align:center">8</td><td>개별화·교수적 수정·UDL</td><td>목표·자료·방법·평가 조정, 다양한 표상·표현·참여</td><td>AI 피드백(실연 조건)</td></tr><tr><td style="text-align:center">9</td><td>행동지원·안전·인력 협력</td><td>예방 → 대체행동 → 강화, 안전 수칙, 실무원 역할 지시</td><td>이동 범위(순회·개별 지원), 칠판 쪽으로 돌아선 시간</td></tr><tr><td style="text-align:center">10</td><td>조건 이행·수업 설명</td><td>조건을 장면으로 드러냄, 수업 의도 설명, 성찰 즉답</td><td>AI 피드백(입력한 조건과 대조)</td></tr></table></div><p class="note">지표 기준(이동 범위 25% 이상, 돌아선 시간 15% 이하 등)은 연습용 참고값입니다. 받아쓰기를 넣으면 5·6·8·9번 영역의 언어적 지원과 신체적 지원을 AI가 나눠 평가합니다. 지역마다 수업실연 시간과 성찰 즉답 문항이 다르니 「실전 모의고사」에서 지역 형식을 확인하세요.</p></div>`;
   const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960;
   const msg=t=>{$('dmsg').textContent=t};
@@ -1094,6 +1161,7 @@ function demoView(main){
   $('dtr').oninput=()=>setTr($('dtr').value);
   $('dtrf').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const t=await f.text();$('dtr').value=t;setTr(t);$('dtrd').open=true}catch(err){$('dtrn').textContent='파일을 읽지 못했습니다.'}};
   const finish=(dur,ar,note)=>{R=ANA.analyze(frames,ar,step,voice,vidW);const G=ANA.grade(R);R.grades=G;
+    try{const B=BEH.classify(frames,ar,step);R.beh={pct:B.pct,longBack:B.longBack,over10:B.over10,switches:B.switches};$('dbeh').innerHTML=BEH.html(B)}catch(e){$('dbeh').innerHTML='<p class="err">행동 분류 중 오류가 났습니다.</p>'}
     $('dres').innerHTML=demo2HTML(R,G);const tl=$('dres').querySelector('#dtl');if(tl&&!R.fail)drawTL(tl,R);msg(note);
     $('dai').hidden=!S.sample||R.fail;$('dsup').hidden=!S.sample||R.fail;$('dsupr').innerHTML='';$('dair').innerHTML='';
     const sum=JSON.parse(JSON.stringify(R));delete sum.track;if(sum.move)delete sum.move.pts;if(sum.voice){delete sum.voice.act;delete sum.voice.segs}
