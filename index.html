@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="description" content="특수교사 임용 2차 심층면접·수업실연 연습">
+<script>window.MJ_SB={url:"https://jtvsezcdssuvkwdyidsg.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0dnNlemNkc3N1dmt3ZHlpZHNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk2NDg5NzYsImV4cCI6MjEwNTIyNDk3Nn0.Jpy7B3F_CHoTMcBFKk_tkUOYj_PAi1p_u4F3ZoTYViw"};</script>
 </head><body>
 <title>특수 임용 2차 면접 연습</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1230,7 +1231,7 @@ function openFeedback(){
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();openFeedback()}});
 const views={
  demo(){demoView(main)},
- today(){const P=pool().filter(x=>S.reg==='전체'||x.rg.includes(S.reg)||usesKice(S.reg));const x=P[today()%P.length];main.innerHTML=`<h2>오늘의 문제</h2><p class="sub">${S.reg==='전체'?'날마다 한 문제가 바뀝니다.':esc(S.reg)+' 응시자용 문제가 날마다 바뀝니다.'} 구상, 말하기, 정밀 채점 순서로 해 보세요.</p>${testerHTML()}${regCard(S.reg,true)}<div id="pv"></div>`;bindTester();practice(x,main.querySelector('#pv'))},
+ today(){const P=pool().filter(x=>S.reg==='전체'||x.rg.includes(S.reg)||usesKice(S.reg));const x=P[today()%P.length];main.innerHTML=`<h2>오늘의 문제</h2><p class="sub">${S.reg==='전체'?'날마다 한 문제가 바뀝니다.':esc(S.reg)+' 응시자용 문제가 날마다 바뀝니다.'} 구상, 말하기, 정밀 채점 순서로 해 보세요.</p>${introHTML()}${regCard(S.reg,true)}<div id="pv"></div>`;bindIntro();practice(x,main.querySelector('#pv'))},
  practice(){
   const f=S.filters;f.kd=f.kd||'전체';const opt=(k,vals)=>`<div><label>${{y:'연도',lv:'구분',ty:'유형',tp:'주제',kd:'출처'}[k]}</label><div class="chips">${['전체',...vals].map(v=>`<button class="chip ${f[k]==v?'on':''}" data-k="${k}" data-v="${esc(v)}">${esc(String(v)+(k==='y'&&v!=='전체'?'학년도':''))}</button>`).join('')}</div></div>`;
   const L=pool().filter(x=>(f.y=='전체'||x.y==f.y)&&(f.lv=='전체'||x.lv==f.lv)&&(f.ty=='전체'||x.ty==f.ty)&&(f.tp=='전체'||x.tp==f.tp)&&(f.kd=='전체'||(f.kd==='예상'?x.kind==='예상':f.kd==='평가원 기출'?(x.kind==='기출'&&x.org==='평가원'):(x.kind==='기출'&&x.org!=='평가원'))));
@@ -1378,9 +1379,61 @@ function route(){const h=(location.hash||'#today').slice(1);const v=views[h]?h:'
 {const sel=document.getElementById('regsel');sel.innerHTML=['전체',...RGN].map(r=>`<option value="${r}">${r==='전체'?'전체 지역':r}</option>`).join('');sel.value=S.reg;sel.onchange=()=>{setReg(sel.value);route()}}
 window.addEventListener('hashchange',route);route();
 
+/* ---------- 공개 주소: 첫 화면 안내·학번 입장·저장(Supabase) ---------- */
+function PUB(){return !!window.MJ_SB&&!(window.claude&&window.claude.use)}
+var CLAUDE_URL='https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe';
+function pubCred(){try{return JSON.parse(localStorage.getItem('mj_cred')||'null')}catch(e){return null}}
+async function sbRpc(fn,args){const c=window.MJ_SB;const r=await fetch(c.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){const m=(j&&(j.message||j.hint))||t||('HTTP '+r.status);throw {code:m}}return j}
+function pubDB(cred){
+  const subs={};
+  const poll=async col=>{try{const rows=await sbRpc('mj_list',{p_col:col});const snap={docs:(rows||[]).map(r=>({id:r.id,data:()=>r.data}))};(subs[col]||[]).forEach(f=>{try{f(snap)}catch(e){}})}catch(e){(subs[col+'_e']||[]).forEach(f=>f(e))}};
+  const db={
+    collection:col=>({onSnapshot:(f,e)=>{(subs[col]=subs[col]||[]).push(f);if(e)(subs[col+'_e']=subs[col+'_e']||[]).push(e);poll(col);setInterval(()=>{if(!document.hidden)poll(col)},30000);return()=>{}}}),
+    doc:path=>{const [col,id]=path.split('/');return{
+      set:async data=>{const r=await sbRpc('mj_put',{p_sid:cred.sid,p_pin:cred.pin,p_col:col,p_id:id,p_data:data});if(!r||r.ok===false)throw {code:(r&&r.err)||'save_failed'};setTimeout(()=>poll(col),500);return r},
+      get:async()=>{const d=await sbRpc('mj_get',{p_sid:cred.sid,p_pin:cred.pin,p_col:col,p_id:id});return{exists:!!d,data:()=>d}}}}
+  };
+  return db;
+}
+async function pubLogin(sid,pin){
+  sid=String(sid||'').trim().toUpperCase();pin=String(pin||'');
+  const uid=await sbRpc('mj_login',{p_sid:sid,p_pin:pin});
+  if(!uid)throw {code:'wrong_pin'};
+  const cred={sid,pin};try{localStorage.setItem('mj_cred',JSON.stringify(cred))}catch(e){}
+  S.uid=String(uid);S.cred=cred;
+  // 로그인 전 이 기기에 쌓인 답안을 내 기록으로 합치기
+  Object.keys(S.local||{}).forEach(k=>{if(/^(i_|m_)/.test(k))return;const v=S.local[k];if(v&&v.text&&(!S.mine[k]||(v.at||0)>(S.mine[k].at||0)))S.mine[k]=v});
+  startDB(pubDB(cred));
+  if(Object.keys(S.mine).length)await pushMine();
+  return uid;
+}
+async function pubStart(){const c=pubCred();if(c&&c.sid&&c.pin){try{await pubLogin(c.sid,c.pin)}catch(e){S.loginErr=e&&e.code}}if(S.tab==='today')route()}
+function pubLogout(){try{localStorage.removeItem('mj_cred')}catch(e){}location.reload()}
+function introHTML(){
+  if(!PUB())return'';
+  const on=!!(S.db&&S.uid);
+  const err={wrong_pin:'비밀번호가 맞지 않습니다.',locked:'비밀번호를 5번 틀려 10분 동안 잠겼습니다.',bad_sid:'학번은 숫자·영문 4~20자로 입력하세요.',bad_pin:'비밀번호는 4자 이상입니다.'};
+  const msg=S.loginErr?(err[S.loginErr]||('연결 오류: '+String(S.loginErr).slice(0,80))):'';
+  const sidMask=on&&S.cred?S.cred.sid.replace(/.(?=.{3})/g,'*'):'';
+  return `<section class="pubintro" aria-label="이용 안내" style="border:1px solid var(--line,#ccc);border-radius:12px;padding:14px 16px;margin:0 0 16px">
+<h3 style="margin:0 0 6px;font-size:18px">이용 안내</h3>
+<ul style="margin:0 0 10px;padding-left:20px;line-height:1.6">
+<li>학번과 비밀번호로 들어오면 답안·채점 기록·모범 답안이 저장되어 다른 기기에서도 이어서 볼 수 있습니다. 처음 입력한 비밀번호가 내 비밀번호가 됩니다.</li>
+<li>다른 수험생에게는 학번이 아니라 동물 별칭만 보입니다.</li>
+<li>수업실연 메뉴에서 카메라를 바로 켜서 동선·시선·손짓·몸짓·언어적 지원을 분석할 수 있습니다. 영상은 저장하지 않습니다.</li>
+<li>AI 채점과 AI 피드백은 <a href="https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe" target="_blank" rel="noopener">Claude 연습실</a>(구글 로그인)에서 쓸 수 있습니다.</li>
+</ul>
+${on?`<p style="margin:0">학번 ${esc(sidMask)}(별칭 ${esc(S.nick||'')})의 기록을 저장하고 있습니다. <button type="button" id="plo">나가기</button></p>`:
+`<form id="plf" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><label style="display:flex;flex-direction:column;gap:2px">학번<input id="psid" inputmode="numeric" autocomplete="username" required minlength="4" maxlength="20" style="min-width:140px"></label><label style="display:flex;flex-direction:column;gap:2px">비밀번호(4자 이상)<input id="ppin" type="password" autocomplete="current-password" required minlength="4" style="min-width:140px"></label><button class="pri" type="submit">들어가기</button></form>${msg?`<p class="err" role="alert" style="margin:8px 0 0">${esc(msg)}</p>`:''}`}
+</section>`;
+}
+function bindIntro(){
+  const f=document.getElementById('plf');if(f)f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='확인 중';S.loginErr=null;try{await pubLogin(document.getElementById('psid').value,document.getElementById('ppin').value)}catch(er){S.loginErr=er&&er.code||'error'}route()};
+  const o=document.getElementById('plo');if(o)o.onclick=pubLogout;
+}
 /* ---------- capabilities ---------- */
 (async()=>{
-  const C=window.claude;if(!C||!C.use){const g=document.createElement('div');g.id='gate';g.className='hint';g.setAttribute('role','status');g.innerHTML='<b style="display:block;margin-bottom:4px">학생용 공개 주소입니다</b>문제 연습, 타이머, 수업실연 촬영·분석(카메라 바로 연결)은 여기서 쓸 수 있습니다. 답안 저장·공유, 모범 답안 근거, AI 채점·피드백은 <a href="https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe" target="_blank" rel="noopener">Claude 연습실(구글 로그인)</a>에서 쓸 수 있습니다.';const m=document.querySelector('main')||document.body;m.insertBefore(g,m.firstChild);return;}
+  const C=window.claude;if(!C||!C.use){if(window.MJ_SB)pubStart();return;}
   C.use('sample').then(s=>{S.sample=s}).catch(()=>{});
   C.use('downloads').then(d=>{S.dl=d;if(S.tab==='data')route()}).catch(()=>{});
   C.use('dictation').then(d=>{if(!d)return;S.dict=d;d.onPartial(({text})=>S.dictHandlers&&S.dictHandlers.partial(text));d.onFinal(({text})=>S.dictHandlers&&S.dictHandlers.final(text));d.onState(({state})=>S.dictHandlers&&S.dictHandlers.state(state));if(['today','practice'].includes(S.tab)&&!document.querySelector('textarea:focus'))route()}).catch(()=>{});
@@ -1389,12 +1442,15 @@ window.addEventListener('hashchange',route);route();
   if(!db||!user){gate();return}
   try{S.uid=await user.id()}catch(e){}
   if(!S.uid){gate();return}
-  S.db=db;const h=hash(S.uid);S.nick=ADJ[h%ADJ.length]+' '+ANIMALS[(h>>3)%ANIMALS.length];document.getElementById('me').textContent=S.nick;
+  startDB(db);
+})();
+function startDB(db){
+  S.db=db;const h=hash(S.uid)>>>0;S.nick=ADJ[h%ADJ.length]+' '+ANIMALS[(h>>>3)%ANIMALS.length];document.getElementById('me').textContent=S.nick;
   const to=setTimeout(()=>{},10000);
   db.collection('insights').onSnapshot(snap=>{S.ins={};snap.docs.forEach(d=>{S.ins[d.id]=d.data()||{}});S.modelDraw&&S.modelDraw()},()=>{});
   db.collection('models').onSnapshot(snap=>{S.models={};snap.docs.forEach(d=>{S.models[d.id]=d.data()||{}});S.modelDraw&&S.modelDraw()},()=>{});
   db.collection('answers').onSnapshot(snap=>{clearTimeout(to);S.others=snap.docs.map(d=>Object.assign({uid:d.id},d.data()||{}));const me=S.others.find(o=>o.uid===S.uid);if(me&&me.items&&!Object.keys(S.mine).length){S.mine=Object.assign({},me.items)}const oth=document.querySelector('#oth');const sel=document.querySelector('#qs');if(S.tab==='data'&&!document.querySelector('#pv .sheet'))views.data();else if(S.tab==='others'&&oth)renderOthers(byId(sel?sel.value:Q[0].id),oth);else if(oth&&S.tab!=='five'){const cur=document.querySelector('.sheet');const x=Q.find(q=>cur&&cur.textContent.includes(q.q.slice(0,30)));if(x)renderOthers(x,oth)}},()=>{clearTimeout(to)});
-})();
+}
 }
 </script>
 

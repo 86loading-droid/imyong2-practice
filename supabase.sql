@@ -1,0 +1,86 @@
+-- 특수 임용 2차 면접 연습: 학생 답안 저장용 (동행 기록과 같은 Supabase 프로젝트, mj_ 접두어로 분리)
+-- Supabase 대시보드 > SQL Editor 에 전체를 붙여넣고 Run. 여러 번 실행해도 안전합니다.
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists mj_users(
+  sid text primary key,                 -- 학번(공개되지 않음)
+  pin_hash text not null,
+  uid uuid not null default gen_random_uuid() unique,
+  fails int not null default 0,
+  locked_until timestamptz,
+  created timestamptz not null default now()
+);
+create table if not exists mj_docs(
+  col text not null,                    -- answers | models | insights | feedback
+  id text not null,
+  data jsonb not null default '{}'::jsonb,
+  owner uuid,
+  updated timestamptz not null default now(),
+  primary key(col,id)
+);
+alter table mj_users enable row level security;
+alter table mj_docs enable row level security;
+revoke all on mj_users from anon, authenticated;
+revoke all on mj_docs from anon, authenticated;
+
+-- 학번+비밀번호 확인. 처음이면 계정을 만들고, 5회 틀리면 10분 잠금. uid 반환
+create or replace function mj_login(p_sid text, p_pin text)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare u mj_users;
+begin
+  p_sid := upper(trim(coalesce(p_sid,'')));
+  if length(p_sid) < 4 or length(p_sid) > 20 or p_sid !~ '^[0-9A-Z]+$' then raise exception 'bad_sid'; end if;
+  if length(coalesce(p_pin,'')) < 4 then raise exception 'bad_pin'; end if;
+  select * into u from mj_users where sid = p_sid;
+  if not found then
+    insert into mj_users(sid,pin_hash) values (p_sid, crypt(p_pin, gen_salt('bf'))) returning * into u;
+    return u.uid;
+  end if;
+  if u.locked_until is not null and u.locked_until > now() then raise exception 'locked'; end if;
+  if crypt(p_pin, u.pin_hash) = u.pin_hash then
+    update mj_users set fails = 0, locked_until = null where sid = p_sid;
+    return u.uid;
+  end if;
+  update mj_users set fails = fails + 1,
+    locked_until = case when fails + 1 >= 5 then now() + interval '10 minutes' else null end
+    where sid = p_sid;
+  return null;  -- 틀림(예외로 끝내면 실패 횟수 기록이 취소되므로 null 반환)
+end $$;
+
+-- 저장: answers·feedback 은 자기 uid 문서만, models·insights 는 로그인한 누구나
+create or replace function mj_put(p_sid text, p_pin text, p_col text, p_id text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid;
+begin
+  me := mj_login(p_sid, p_pin);
+  if me is null then return jsonb_build_object('ok',false,'err','wrong_pin'); end if;
+  if p_col not in ('answers','models','insights','feedback') then raise exception 'bad_col'; end if;
+  if p_col in ('answers','feedback') and p_id <> me::text then raise exception 'not_owner'; end if;
+  if length(p_id) > 80 or octet_length(p_data::text) > 400000 then raise exception 'too_big'; end if;
+  insert into mj_docs(col,id,data,owner,updated) values (p_col,p_id,p_data,me,now())
+    on conflict (col,id) do update set data = excluded.data, owner = excluded.owner, updated = now();
+  return jsonb_build_object('ok',true,'updated',now());
+end $$;
+
+-- 읽기: feedback 은 본인 것만, 나머지는 공개(별칭만 담김)
+create or replace function mj_list(p_col text)
+returns jsonb language sql security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id',id,'data',data,'updated',updated)), '[]'::jsonb)
+  from mj_docs where col = p_col and p_col in ('answers','models','insights');
+$$;
+create or replace function mj_get(p_sid text, p_pin text, p_col text, p_id text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid; d jsonb;
+begin
+  me := mj_login(p_sid, p_pin);
+  if me is null then return null; end if;
+  if p_col = 'feedback' and p_id <> me::text then raise exception 'not_owner'; end if;
+  select data into d from mj_docs where col = p_col and id = p_id;
+  return d;
+end $$;
+create or replace function mj_ping() returns int language sql security definer set search_path = public as $$
+  select count(*)::int from mj_docs;
+$$;
+
+revoke all on function mj_login(text,text), mj_put(text,text,text,text,jsonb), mj_list(text), mj_get(text,text,text,text), mj_ping() from public;
+grant execute on function mj_login(text,text), mj_put(text,text,text,text,jsonb), mj_list(text), mj_get(text,text,text,text), mj_ping() to anon, authenticated;
