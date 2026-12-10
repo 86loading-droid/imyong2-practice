@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   const gen: any = { temperature: 0.4, maxOutputTokens: 8192 };
   if (b?.json) gen.responseMimeType = "application/json";
   // 붐빔(503)·일시 오류는 같은 모델 한 번 더, 그래도 안 되면 다음 모델로. 끝내 실패하면 오늘 횟수를 되돌림
-  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest"];
   const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : m.includes("lite") ? {} : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
   const refund = () => fetch(`${SB}/rest/v1/rpc/mj_ai_refund`, {
     method: "POST",
@@ -51,13 +51,15 @@ Deno.serve(async (req) => {
     body: JSON.stringify({ p_sid: sid, p_pin: pin }),
   }).catch(() => null);
   let last_err = "", last_status = 0;
+  const t0 = Date.now(); // 학생이 너무 오래 기다리지 않도록 전체 40초 안에서만 시도
   for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (Date.now() - t0 > 40000) break;
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         body: JSON.stringify({ contents, generationConfig: { ...gen, thinkingConfig: think(m) } }),
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(Math.max(5000, 45000 - (Date.now() - t0))),
       }).catch(() => null);
       const j = r ? await r.json().catch(() => null) : null;
       if (r && r.ok) {
@@ -70,8 +72,7 @@ Deno.serve(async (req) => {
       last_err = (j && j.error && j.error.message) || `HTTP ${last_status}`;
       const transient = !r || last_status === 429 || last_status >= 500;
       if (!transient) break;
-      if (last_status === 503 || /high demand/i.test(last_err)) break; // 붐비면 같은 모델을 다시 부르지 않고 바로 다음 모델로
-      if (attempt === 0) await new Promise((ok) => setTimeout(ok, 1500));
+      if (attempt === 0) await new Promise((ok) => setTimeout(ok, 2000)); // 붐빔은 잠깐 뒤 한 번 더, 그래도 안 되면 다음 모델
     }
   }
   await refund();

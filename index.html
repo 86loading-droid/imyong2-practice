@@ -1538,14 +1538,14 @@ function pubSample(){
     if(j&&j.used!=null){S.aiUsed=j.used;aiBadge()}
     if(opts.onText){try{opts.onText({text:j.text,delta:j.text})}catch(e){}}
     return {text:j.text||'',truncated:!!j.truncated}};
-  const retry=async(input,opts,json)=>{try{return await call(input,opts,json)}catch(e){if(e&&(e.code==='ai_busy'||e.code==='ai_error'||e.code==='network'||e.code==='http_546'||e.code==='http_504')){await new Promise(r=>setTimeout(r,3000));return await call(input,opts,json)}throw e}};
+  const retry=async(input,opts,json)=>{const t0=Date.now();try{return await call(input,opts,json)}catch(e){if(e&&Date.now()-t0<25000&&(e.code==='ai_busy'||e.code==='ai_error'||e.code==='network'||e.code==='http_546'||e.code==='http_504')){await new Promise(r=>setTimeout(r,3000));return await call(input,opts,json)}throw e}};
   const f=(input,opts)=>retry(input,opts,false);
   f.json=async(input,opts)=>{try{return looseJSON((await retry(input,opts,true)).text)}catch(e){if(e&&e.code==='invalid_json')return looseJSON((await call(input,opts,true)).text);throw e}};
   f.limits=async()=>({images:true});
   return f;
 }
 function aiBadge(){const e=document.getElementById('aiuse');if(e&&S.aiUsed!=null)e.textContent=`오늘 AI 채점·피드백 ${S.aiUsed}/${AI_DAILY}회 사용`}
-function aiErrMsg(e){const c=e&&e.code;return c==='daily_limit'?`오늘 AI 채점·피드백 ${AI_DAILY}회를 모두 썼습니다. 내일 다시 쓸 수 있습니다.`:c==='not_configured'?'AI 채점 준비가 아직 끝나지 않았습니다.':c==='rate_limited'||c==='ai_busy'?'AI 서버가 지금 붐빕니다(구글 쪽 일시 현상, 오늘 횟수는 차감하지 않음). 잠시 뒤 다시 눌러 주세요.':c==='network'?'인터넷 연결을 확인해 주세요.':'AI 채점 결과를 받지 못했습니다.'}
+function aiErrMsg(e){const c=e&&e.code;return c==='daily_limit'?`오늘 AI 채점·피드백 ${AI_DAILY}회를 모두 썼습니다. 내일 다시 쓸 수 있습니다.`:c==='not_configured'?'AI 채점 준비가 아직 끝나지 않았습니다.':c==='rate_limited'||c==='ai_busy'?'구글 AI 서버가 지금 붐빕니다(오늘 횟수는 차감하지 않음). 몇 분 뒤 다시 누르면 AI 채점을 받을 수 있습니다.':c==='network'?'인터넷 연결을 확인해 주세요.':'AI 채점 결과를 받지 못했습니다.'}
 
 /* ---------- 관리자 화면(#admin): 구글 로그인(86loading@gmail.com, hschoi@uu.ac.kr) ---------- */
 function admTok(){try{const t=JSON.parse(sessionStorage.getItem('mj_gtok')||'null');if(t&&t.exp>Date.now()/1000+30)return t}catch(e){}return null}
