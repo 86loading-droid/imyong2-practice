@@ -484,7 +484,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1210-10';
+const APP_VER='판 1210-11';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -772,6 +772,7 @@ async function grade(x,text,out,btn,after){
     out.innerHTML=gradeHTML(g,x);after&&after();
     await saveAnswer(x.id,text,g);
   }catch(e){
+    if(PUB()){const g=localGrade(x,text);out.innerHTML=`<p class="err">${esc(aiErrMsg(e))} 규칙 채점으로 대신했습니다.</p>`+gradeHTML(g,x);after&&after();await saveAnswer(x.id,text,g);return}
     const m=e&&e.code==='not_granted'?'AI 채점 사용이 허용되지 않았습니다.':e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 뒤 다시 눌러 주세요.':'채점 결과를 받지 못했습니다. 다시 눌러 주세요.';
     out.innerHTML=`<p class="err">${m}</p>`;
     await saveAnswer(x.id,text,null);
@@ -1316,7 +1317,7 @@ function openFeedback(){
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();openFeedback()}});
 const views={
  demo(){demoView(main)},
- today(){if(PUB()&&!(S.db&&S.uid)){main.innerHTML=gateHTML();bindIntro();return}const P=pool().filter(x=>S.reg==='전체'||x.rg.includes(S.reg)||usesKice(S.reg));const x=P[today()%P.length];main.innerHTML=`${dashHTML()}<h2>오늘의 문제</h2><p class="sub">${S.reg==='전체'?'날마다 한 문제가 바뀝니다.':esc(S.reg)+' 응시자용 문제가 날마다 바뀝니다.'} 구상, 말하기, 정밀 채점 순서로 해 보세요.</p>${regCard(S.reg,true)}<div id="pv"></div>`;bindIntro();renderAdmin();practice(x,main.querySelector('#pv'))},
+ today(){if(PUB()&&!(S.db&&S.uid)){main.innerHTML=gateHTML();bindIntro();return}const P=pool().filter(x=>S.reg==='전체'||x.rg.includes(S.reg)||usesKice(S.reg));const x=P[today()%P.length];main.innerHTML=`${dashHTML()}<h2>오늘의 문제</h2><p class="sub">${S.reg==='전체'?'날마다 한 문제가 바뀝니다.':esc(S.reg)+' 응시자용 문제가 날마다 바뀝니다.'} 구상, 말하기, 정밀 채점 순서로 해 보세요.</p>${regCard(S.reg,true)}<div id="pv"></div>`;bindIntro();aiBadge();practice(x,main.querySelector('#pv'))},
  practice(){
   const f=S.filters;f.kd=f.kd||'전체';const opt=(k,vals)=>`<div><label>${{y:'연도',lv:'구분',ty:'유형',tp:'주제',kd:'출처'}[k]}</label><div class="chips">${['전체',...vals].map(v=>`<button class="chip ${f[k]==v?'on':''}" data-k="${k}" data-v="${esc(v)}">${esc(String(v)+(k==='y'&&v!=='전체'?'학년도':''))}</button>`).join('')}</div></div>`;
   const L=pool().filter(x=>(f.y=='전체'||x.y==f.y)&&(f.lv=='전체'||x.lv==f.lv)&&(f.ty=='전체'||x.ty==f.ty)&&(f.tp=='전체'||x.tp==f.tp)&&(f.kd=='전체'||(f.kd==='예상'?x.kind==='예상':f.kd==='평가원 기출'?(x.kind==='기출'&&x.org==='평가원'):(x.kind==='기출'&&x.org!=='평가원'))));
@@ -1460,7 +1461,7 @@ function mockGen(items,m,r,host){
   host.scrollIntoView({behavior:'smooth',block:'start'});
 }
 (function(){const set=t=>{document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('theme');if(b)b.textContent=t==='dark'?'밝게':'어둡게'};let t='light';try{t=localStorage.getItem('mj_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}set(t);document.addEventListener('click',e=>{if(e.target&&e.target.id==='theme'){t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';set(t);try{localStorage.setItem('mj_theme',t)}catch(e){}}})})();
-function route(){const h=(location.hash||'#today').slice(1);let v=views[h]?h:'today';const locked=PUB()&&!(S.db&&S.uid);document.body.classList.toggle('gate',locked);if(locked&&v!=='today'){S.want=v;v='today';try{history.replaceState(null,'','#today')}catch(e){}}S.tab=v;clearInterval(timer);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));views[v]();loginBar(v);}
+function route(){const h=(location.hash||'#today').slice(1);let v=views[h]?h:'today';if(h==='admin'){S.tab='admin';document.body.classList.toggle('gate',!(S.db&&S.uid));clearInterval(timer);adminView();return}const locked=PUB()&&!(S.db&&S.uid);document.body.classList.toggle('gate',locked);if(locked&&v!=='today'&&v!=='admin'){S.want=v;v='today';try{history.replaceState(null,'','#today')}catch(e){}}S.tab=v;clearInterval(timer);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));views[v]();loginBar(v);}
 function loginBar(v){try{if(!PUB()||(S.db&&S.uid)||v==='today'||!['practice','mock','demo','five'].includes(v))return;const m=document.getElementById('main');if(!m||m.querySelector('#loginbar'))return;const d=document.createElement('div');d.id='loginbar';d.setAttribute('role','alert');d.style.cssText='border:2px solid #b42318;border-radius:10px;padding:10px 14px;margin:0 0 14px;line-height:1.5';d.innerHTML='아직 학번으로 들어오지 않아 <b>답안이 서버에 저장되지 않습니다</b>(이 휴대폰에만 남음). <a href="#today">첫 화면에서 학번·비밀번호로 들어가기</a> — 들어오면 이 휴대폰에 남은 답안도 함께 올라갑니다.';m.insertBefore(d,m.firstChild)}catch(e){}}
 {const sel=document.getElementById('regsel');sel.innerHTML=['전체',...RGN].map(r=>`<option value="${r}">${r==='전체'?'전체 지역':r}</option>`).join('');sel.value=S.reg;sel.onchange=()=>{setReg(sel.value);route()}}
 window.addEventListener('hashchange',route);route();
@@ -1491,13 +1492,12 @@ async function pubLogin(sid,pin){
   S.uid=String(uid);S.cred=cred;
   // 로그인 전 이 기기에 쌓인 답안을 내 기록으로 합치기
   Object.keys(S.local||{}).forEach(k=>{if(/^(i_|m_)/.test(k))return;const v=S.local[k];if(v&&v.text&&(!S.mine[k]||(v.at||0)>(S.mine[k].at||0)))S.mine[k]=v});
-  startDB(pubDB(cred));checkAdmin();
+  startDB(pubDB(cred));S.sample=pubSample();
   if(Object.keys(S.mine).length)await pushMine();
   return uid;
 }
 async function pubStart(){const c=pubCred();if(c&&c.sid&&c.pin){try{await pubLogin(c.sid,c.pin)}catch(e){S.loginErr=e&&e.code}}S.booting=false;afterLogin()}
 function afterLogin(){if(S.db&&S.uid&&S.want){const w=S.want;S.want=null;if(location.hash!=='#'+w){location.hash='#'+w;return}}route()}
-async function checkAdmin(){S.admin=null;try{const r=await sbRpc('mj_admin',{p_sid:S.cred.sid,p_pin:S.cred.pin,p_act:'list',p_target:null});if(r&&r.ok){S.admin=r.users||[];renderAdmin()}}catch(e){}}
 function pubLogout(){try{localStorage.removeItem('mj_cred')}catch(e){}location.reload()}
 function introHTML(){
   if(!PUB())return'';
@@ -1512,7 +1512,7 @@ function introHTML(){
 <li>다른 수험생에게는 학번이 아니라 동물 별칭만 보입니다.</li>
 <li>수업실연 메뉴에서 카메라를 바로 켜서 동선·시선·손짓·몸짓·언어적 지원을 분석할 수 있습니다. 영상은 저장하지 않습니다.</li>
 <li>말하기(받아쓰기)는 크롬·사파리에서 됩니다. 녹음 파일은 만들지 않고, 받아쓴 글과 점수만 저장합니다.</li>
-<li>AI 채점과 AI 피드백은 <a href="https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe" target="_blank" rel="noopener">Claude 연습실</a>(구글 로그인)에서 쓸 수 있습니다.</li>
+<li>들어오면 AI 채점·피드백을 하루 10회까지 쓸 수 있습니다.</li>
 </ul>
 ${on?`<p style="margin:0">학번 ${esc(sidMask)}(별칭 ${esc(S.nick||'')})의 기록을 저장하고 있습니다. <button type="button" id="plo">나가기</button></p>`:
 `<form id="plf" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><label style="display:flex;flex-direction:column;gap:2px">학번(숫자+영문, 예: 25B2004)<input id="psid" inputmode="text" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="25B2004" required minlength="4" maxlength="20" style="min-width:140px;text-transform:uppercase"><small id="psidh" style="color:var(--mut,#666)"></small></label><label style="display:flex;flex-direction:column;gap:2px">비밀번호(4자 이상)<input id="ppin" type="password" autocomplete="current-password" required minlength="4" style="min-width:140px"></label><button class="pri" type="submit">들어가기</button></form><p class="note" style="margin:8px 0 0">담당 교수(관리자)가 학생 비밀번호를 확인하고 초기화할 수 있습니다. 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요.</p>${msg?`<p class="err" role="alert" style="margin:8px 0 0">${esc(msg)}</p>`:''}`}
@@ -1524,11 +1524,48 @@ function bindIntro(){
   const f=document.getElementById('plf');if(f)f.onsubmit=async e=>{e.preventDefault();if(sidIn&&!sidOk(sidIn.value.trim())){S.loginErr='bad_sid';route();return}const b=f.querySelector('button');b.disabled=true;b.textContent='확인 중';S.loginErr=null;try{await pubLogin(document.getElementById('psid').value,document.getElementById('ppin').value)}catch(er){S.loginErr=er&&er.code||'error'}afterLogin()};
   const o=document.getElementById('plo');if(o)o.onclick=pubLogout;
 }
+/* ---------- 공개 주소: AI 채점·피드백(서버 함수 mj-ai → Gemini), 학생 1명 하루 10회 ---------- */
+const AI_DAILY=10;
+function blobB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)})}
+function looseJSON(t){t=String(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e2){}}throw {code:'invalid_json'}}}
+function pubSample(){
+  const call=async(input,opts,json)=>{opts=opts||{};const c=S.cred;if(!c)throw {code:'not_granted'};
+    const images=[];for(const b of (opts.images||[]).slice(0,6)){try{images.push({mime:b.type||'image/jpeg',data:await blobB64(b)})}catch(e){}}
+    const k=window.MJ_SB.key;let r;
+    try{r=await fetch(window.MJ_SB.url+'/functions/v1/mj-ai',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({sid:c.sid,pin:c.pin,input,json:!!json,tier:opts.modelTier||'default',images}),signal:opts.signal})}catch(e){throw {code:'network'}}
+    const j=await r.json().catch(()=>null);
+    if(!r.ok)throw {code:(j&&j.code)||('http_'+r.status),message:(j&&j.message)||''};
+    if(j&&j.used!=null){S.aiUsed=j.used;aiBadge()}
+    if(opts.onText){try{opts.onText({text:j.text,delta:j.text})}catch(e){}}
+    return {text:j.text||'',truncated:!!j.truncated}};
+  const f=(input,opts)=>call(input,opts,false);
+  f.json=async(input,opts)=>looseJSON((await call(input,opts,true)).text);
+  f.limits=async()=>({images:true});
+  return f;
+}
+function aiBadge(){const e=document.getElementById('aiuse');if(e&&S.aiUsed!=null)e.textContent=`오늘 AI 채점·피드백 ${S.aiUsed}/${AI_DAILY}회 사용`}
+function aiErrMsg(e){const c=e&&e.code;return c==='daily_limit'?`오늘 AI 채점·피드백 ${AI_DAILY}회를 모두 썼습니다. 내일 다시 쓸 수 있습니다.`:c==='not_configured'?'AI 채점 준비가 아직 끝나지 않았습니다.':c==='rate_limited'?'AI 요청이 몰렸습니다. 잠시 뒤 다시 눌러 주세요.':c==='network'?'인터넷 연결을 확인해 주세요.':'AI 채점 결과를 받지 못했습니다.'}
+
+/* ---------- 관리자 화면(#admin): 구글 로그인(86loading@gmail.com, hschoi@uu.ac.kr) ---------- */
+function admTok(){try{const t=JSON.parse(sessionStorage.getItem('mj_gtok')||'null');if(t&&t.exp>Date.now()/1000+30)return t}catch(e){}return null}
+(function admCatch(){try{const h=location.hash||'';if(h.includes('access_token=')){const q=new URLSearchParams(h.slice(1));const t={tok:q.get('access_token'),exp:Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600)};sessionStorage.setItem('mj_gtok',JSON.stringify(t));history.replaceState(null,'',location.pathname+'#admin');setTimeout(route,0)}else if(h.includes('error_description=')){S.admErr=decodeURIComponent((h.match(/error_description=([^&]*)/)||[])[1]||'').replace(/\+/g,' ');history.replaceState(null,'',location.pathname+'#admin');setTimeout(route,0)}}catch(e){}})();
+async function admRpc(act,target){const t=admTok();if(!t)throw {code:'no_token'};const c=window.MJ_SB;const r=await fetch(c.url+'/rest/v1/rpc/mj_admin',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+t.tok,'Content-Type':'application/json'},body:JSON.stringify({p_act:act,p_target:target||null})});const j=await r.json().catch(()=>null);if(!r.ok)throw {code:(j&&(j.message||j.code))||('HTTP '+r.status)};return j}
+function admGoogle(){const c=window.MJ_SB;location.href=c.url+'/auth/v1/authorize?provider=google&prompt=select_account&redirect_to='+encodeURIComponent(location.origin+location.pathname+'?admin=1')}
+async function adminView(){
+  const main=document.getElementById('main');
+  if(!PUB()){main.innerHTML='<h2>관리자</h2><p class="sub">관리자 화면은 공개 주소에서만 씁니다.</p>';return}
+  if(!admTok()){main.innerHTML=`<section class="gatebox"><h2>관리자 로그인</h2><p class="sub">담당 교수 구글 계정(86loading@gmail.com, hschoi@uu.ac.kr)으로 들어오면 학생 계정과 비밀번호를 볼 수 있습니다.</p>${S.admErr?`<p class="err" role="alert">${esc(S.admErr)}</p>`:''}<button class="pri" type="button" id="admg">구글 계정으로 로그인</button><p class="note"><a href="#today">학생 입장 화면으로</a></p></section>`;document.getElementById('admg').onclick=admGoogle;return}
+  main.innerHTML='<section class="gatebox"><h2>관리자</h2><p class="sub">학생 계정을 불러오는 중입니다.</p></section>';
+  try{const r=await admRpc('list');if(!r.ok){main.innerHTML=`<section class="gatebox"><h2>관리자</h2><p class="err" role="alert">${esc(r.email||'이 계정')}은 관리자로 등록되지 않았습니다.</p><button type="button" id="admo">다른 구글 계정으로 로그인</button></section>`;document.getElementById('admo').onclick=()=>{sessionStorage.removeItem('mj_gtok');admGoogle()};return}
+    S.admin=r.users||[];S.admEmail=r.email;main.innerHTML=`<div class="dash-top"><div><h2 style="margin:0">관리자</h2><p class="sub" style="margin:2px 0 0">${esc(r.email)} 로그인</p></div><div style="display:flex;gap:8px"><a class="btn" href="#today">학생 화면</a><button type="button" id="admout">관리자 나가기</button></div></div><div id="admin"></div>`;
+    document.getElementById('admout').onclick=()=>{sessionStorage.removeItem('mj_gtok');location.hash='#today'};renderAdmin()}
+  catch(e){sessionStorage.removeItem('mj_gtok');main.innerHTML=`<section class="gatebox"><h2>관리자</h2><p class="err" role="alert">불러오지 못했습니다: ${esc(String(e&&e.code||'').slice(0,100))}</p><button type="button" id="admg">구글 계정으로 다시 로그인</button></section>`;document.getElementById('admg').onclick=admGoogle}
+}
 /* ---------- 공개 주소: 입장 화면(학번 로그인 전) · 대시보드(로그인 후) · 관리자 화면 ---------- */
 function gateHTML(){
   const c=pubCred();
   if(S.booting!==false&&c&&c.sid&&!S.loginErr)return `<section class="gatebox"><h2>2차 면접 연습실</h2><p class="sub">저장된 학번으로 들어가는 중입니다.</p></section>`;
-  return `<section class="gatebox"><h2>학번으로 들어가기</h2><p class="sub">학번과 비밀번호로 들어오면 대시보드에서 모든 연습 메뉴를 쓸 수 있습니다. 처음 들어올 때 입력한 비밀번호가 내 비밀번호가 되고, 다음부터 같은 학번·비밀번호로 어느 기기에서나 들어옵니다.</p>${introHTML()}</section>`;
+  return `<section class="gatebox"><h2>학번으로 들어가기</h2><p class="sub">학번과 비밀번호로 들어오면 대시보드에서 모든 연습 메뉴를 쓸 수 있습니다. 처음 들어올 때 입력한 비밀번호가 내 비밀번호가 되고, 다음부터 같은 학번·비밀번호로 어느 기기에서나 들어옵니다.</p>${introHTML()}<p class="note" style="text-align:right"><a href="#admin">관리자(교수) 로그인</a></p></section>`;
 }
 const DASH_MENU=[['practice','기출 연습','연도·유형·주제별 기출과 예상 문제를 풀고 채점합니다'],['mock','실전 모의고사','지역 시행 방식대로 구상·답변 시간을 재며 봅니다'],['demo','수업실연 분석','카메라로 동선·시선·몸짓과 말을 분석합니다'],['five','5분 연습','짧은 시간에 한 문제씩 말해 봅니다'],['analysis','기출 분석','연도별 출제 주제와 흐름을 봅니다'],['region','지역별 2차 시험','시·도별 2차 시험 방법과 공고를 봅니다'],['others','다른 수험생 답','같은 문항의 다른 답안을 별칭으로 봅니다'],['data','답안 데이터','모은 답안으로 모범 답안 근거를 봅니다'],['rubric','평가 기준','요구 항목·영역별 채점 기준을 봅니다']];
 function dashHTML(){
@@ -1537,13 +1574,13 @@ function dashHTML(){
   const n=Object.values(S.mine||{}).filter(v=>v&&v.text).length;
   return `<section aria-label="대시보드"><div class="dash-top"><div><h2 style="margin:0">대시보드</h2><p class="sub" style="margin:2px 0 0">학번 ${esc(sidMask)} · 별칭 ${esc(S.nick||'')} · 저장된 답안 ${n}개</p></div><button type="button" id="plo">나가기</button></div>
 <div class="dgrid">${DASH_MENU.map(([k,t,d])=>`<a class="dcard" href="#${k}"><b>${t}</b><span>${d}</span></a>`).join('')}</div>
-<div id="admin"></div>
+<p class="note" id="aiuse" style="margin:-8px 0 12px">AI 채점·피드백은 학생 1명이 하루 ${AI_DAILY}회까지 쓸 수 있습니다.</p>
 <details class="fdet"><summary>이용 안내</summary><ul style="margin:4px 0 8px;padding-left:20px;line-height:1.6">
 <li>답안·채점 기록·모범 답안은 학번으로 저장되어 다른 기기에서도 이어서 볼 수 있습니다.</li>
 <li>다른 수험생에게는 학번이 아니라 동물 별칭만 보입니다.</li>
 <li>수업실연 분석은 카메라를 켜서 분석하며 영상은 저장하지 않습니다.</li>
 <li>말하기(받아쓰기)는 크롬·사파리에서 됩니다. 녹음 파일은 만들지 않고 받아쓴 글과 점수만 저장합니다.</li>
-<li>AI 채점과 AI 피드백은 <a href="https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe" target="_blank" rel="noopener">Claude 연습실</a>(구글 로그인)에서 쓸 수 있습니다.</li>
+<li>「채점」은 AI가 요구 항목·영역별로 채점하고 피드백을 줍니다. 하루 횟수를 다 쓰거나 AI가 응답하지 않으면 규칙 채점으로 대신합니다.</li>
 </ul></details><p class="note" style="margin:-6px 0 14px;text-align:right">${APP_VER}</p></section>`;
 }
 function admNick(uid){const h=hash(String(uid))>>>0;return ADJ[h%ADJ.length]+' '+ANIMALS[(h>>>3)%ANIMALS.length]}
@@ -1553,14 +1590,14 @@ function renderAdmin(){
   const st=S.admUI=S.admUI||{q:'',show:false,arm:null,msg:''};
   const L=S.admin.filter(u=>!st.q||u.sid.includes(st.q.toUpperCase())||admNick(u.uid).includes(st.q)).sort((a,b)=>String(b.last_login||b.created).localeCompare(String(a.last_login||a.created)));
   const now=Date.now();
-  box.innerHTML=`<section class="adm" aria-label="관리자 화면"><h3>관리자: 학생 계정 ${S.admin.length}명</h3><p class="note" style="margin:0 0 8px">이 표는 관리자 학번으로 들어왔을 때만 서버가 내려 줍니다. 비밀번호 칸이 비어 있으면 이번 기능 전에 만든 계정이라 원문이 없습니다. 그 학생이 다음에 로그인하면 채워집니다.</p>
+  box.innerHTML=`<section class="adm" aria-label="관리자 화면"><h3>관리자: 학생 계정 ${S.admin.length}명</h3><p class="note" style="margin:0 0 8px">이 표는 등록된 관리자 구글 계정으로 들어왔을 때만 서버가 내려 줍니다. 비밀번호 칸이 비어 있으면 이번 기능 전에 만든 계정이라 원문이 없습니다. 그 학생이 다음에 로그인하면 채워집니다.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><input id="admq" placeholder="학번·별칭 찾기" value="${esc(st.q)}" aria-label="학번이나 별칭으로 찾기"><button type="button" id="admshow">${st.show?'비밀번호 가리기':'비밀번호 보기'}</button><button type="button" id="admre">새로 고침</button><span id="admmsg" class="note" style="margin:0">${esc(st.msg)}</span></div>
-<div class="tw"><table><thead><tr><th>학번</th><th>비밀번호</th><th>별칭</th><th>답안</th><th>최근 접속</th><th>상태</th><th>초기화</th></tr></thead><tbody>${L.map(u=>{const lk=u.locked_until&&new Date(u.locked_until).getTime()>now;const pw=u.reset?'초기화됨':u.pin_plain?(st.show?esc(u.pin_plain):'••••'):'(원문 없음)';return `<tr><td>${esc(u.sid)}${u.admin?' (관리자)':''}</td><td>${pw}</td><td>${esc(admNick(u.uid))}</td><td>${u.answers||0}</td><td>${admTime(u.last_login||u.created)}</td><td>${lk?'잠김':u.fails?('틀림 '+u.fails+'회'):'정상'}</td><td>${u.admin?'':`<button type="button" data-rs="${esc(u.sid)}">${st.arm===u.sid?'한 번 더 누르면 초기화':'초기화'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="7">찾는 계정이 없습니다.</td></tr>'}</tbody></table></div>
+<div class="tw"><table><thead><tr><th>학번</th><th>비밀번호</th><th>별칭</th><th>답안</th><th>오늘 AI</th><th>최근 접속</th><th>상태</th><th>초기화</th></tr></thead><tbody>${L.map(u=>{const lk=u.locked_until&&new Date(u.locked_until).getTime()>now;const pw=u.reset?'초기화됨':u.pin_plain?(st.show?esc(u.pin_plain):'••••'):'(원문 없음)';return `<tr><td>${esc(u.sid)}</td><td>${pw}</td><td>${esc(admNick(u.uid))}</td><td>${u.answers||0}</td><td>${u.ai_today||0}/${AI_DAILY}</td><td>${admTime(u.last_login||u.created)}</td><td>${lk?'잠김':u.fails?('틀림 '+u.fails+'회'):'정상'}</td><td><button type="button" data-rs="${esc(u.sid)}">${st.arm===u.sid?'한 번 더 누르면 초기화':'초기화'}</button></td></tr>`}).join('')||'<tr><td colspan="8">찾는 계정이 없습니다.</td></tr>'}</tbody></table></div>
 <p class="note" style="margin:8px 0 0">초기화하면 비밀번호와 잠금이 풀리고, 학생이 다음에 그 학번으로 들어올 때 입력한 비밀번호가 새 비밀번호가 됩니다. 답안 기록은 그대로 남습니다.</p></section>`;
   const q=box.querySelector('#admq');q.oninput=()=>{st.q=q.value.trim();const pos=q.selectionStart;renderAdmin();const n=document.getElementById('admq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}};
   box.querySelector('#admshow').onclick=()=>{st.show=!st.show;renderAdmin()};
-  box.querySelector('#admre').onclick=async()=>{st.msg='불러오는 중';renderAdmin();await checkAdmin();st.msg='';renderAdmin()};
-  box.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const t=b.dataset.rs;if(st.arm!==t){st.arm=t;renderAdmin();return}st.arm=null;b.disabled=true;try{const r=await sbRpc('mj_admin',{p_sid:S.cred.sid,p_pin:S.cred.pin,p_act:'reset',p_target:t});st.msg=r&&r.ok?t+' 비밀번호를 초기화했습니다.':'초기화하지 못했습니다.';if(r&&r.users)S.admin=r.users}catch(e){st.msg='초기화하지 못했습니다: '+String(e&&e.code||'').slice(0,60)}renderAdmin()});
+  box.querySelector('#admre').onclick=async()=>{st.msg='불러오는 중';renderAdmin();try{const r=await admRpc('list');if(r&&r.ok)S.admin=r.users||[];st.msg=''}catch(e){st.msg='불러오지 못했습니다'}renderAdmin()};
+  box.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const t=b.dataset.rs;if(st.arm!==t){st.arm=t;renderAdmin();return}st.arm=null;b.disabled=true;try{const r=await admRpc('reset',t);st.msg=r&&r.ok?t+' 비밀번호를 초기화했습니다.':'초기화하지 못했습니다.';if(r&&r.users)S.admin=r.users}catch(e){st.msg='초기화하지 못했습니다: '+String(e&&e.code||'').slice(0,60)}renderAdmin()});
 }
 /* ---------- 공개 주소: 휴대폰 브라우저 음성 인식(녹음 파일은 만들지 않고 글자만 받음) ----------
    발화 기록 노트(2026-09) 점검에서 겪은 오류를 미리 막음

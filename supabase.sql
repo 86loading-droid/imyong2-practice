@@ -94,12 +94,15 @@ returns jsonb language sql security definer set search_path = public as $$
 $$;
 revoke all on function mj_since(text,timestamptz) from public;
 grant execute on function mj_since(text,timestamptz) to anon, authenticated;
--- (12-10 추가) 관리자 화면: 학생 비밀번호 원문 보기·초기화. 교수님 지시(비밀번호는 관리자만 보인다)
+-- (12-10 추가) 학생 비밀번호 원문 보기·초기화(관리자: 구글 로그인 86loading@gmail.com, hschoi@uu.ac.kr), 공개 주소 AI 채점 하루 사용량
 alter table mj_users add column if not exists pin_plain text;
 alter table mj_users add column if not exists last_login timestamptz;
-create table if not exists mj_admins(sid text primary key);
-alter table mj_admins enable row level security;
-revoke all on mj_admins from anon, authenticated;
+create table if not exists mj_admin_emails(email text primary key);
+insert into mj_admin_emails(email) values ('86loading@gmail.com'),('hschoi@uu.ac.kr') on conflict do nothing;
+create table if not exists mj_ai_use(sid text not null, day date not null, n int not null default 0, primary key(sid,day));
+alter table mj_admin_emails enable row level security;
+alter table mj_ai_use enable row level security;
+revoke all on mj_admin_emails, mj_ai_use from anon, authenticated;
 
 -- 로그인: 성공하면 원문 비밀번호·최근 접속 기록. pin_hash 가 빈 값이면(관리자 초기화) 이번 비밀번호로 새로 등록
 create or replace function mj_login(p_sid text, p_pin text)
@@ -131,25 +134,39 @@ begin
   return null;
 end $$;
 
--- 관리자: list(계정 목록) / reset(비밀번호 초기화). 관리자 학번이 아니면 not_admin
-create or replace function mj_admin(p_sid text, p_pin text, p_act text, p_target text)
+-- 관리자(구글 로그인 이메일 확인): list / reset
+create or replace function mj_admin(p_act text, p_target text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare me uuid; users jsonb;
+declare em text := lower(coalesce(auth.jwt()->>'email','')); users jsonb;
 begin
-  me := mj_login(p_sid, p_pin);
-  if me is null then return jsonb_build_object('ok',false,'err','wrong_pin'); end if;
-  if not exists (select 1 from mj_admins where sid = upper(trim(p_sid))) then return jsonb_build_object('ok',false,'err','not_admin'); end if;
+  if em = '' or not exists (select 1 from mj_admin_emails where email = em) then return jsonb_build_object('ok',false,'err','not_admin','email',em); end if;
   if p_act = 'reset' then
-    if exists (select 1 from mj_admins where sid = upper(trim(coalesce(p_target,'')))) then raise exception 'cannot_reset_admin'; end if;
     update mj_users set pin_hash = '', pin_plain = null, fails = 0, locked_until = null where sid = upper(trim(coalesce(p_target,'')));
   elsif p_act <> 'list' then raise exception 'bad_act';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
       'sid',u.sid,'uid',u.uid,'pin_plain',u.pin_plain,'reset',u.pin_hash = '','created',u.created,'last_login',u.last_login,
-      'fails',u.fails,'locked_until',u.locked_until,'admin',exists(select 1 from mj_admins a where a.sid=u.sid),
+      'fails',u.fails,'locked_until',u.locked_until,
+      'ai_today',coalesce((select n from mj_ai_use a where a.sid=u.sid and a.day=(now() at time zone 'Asia/Seoul')::date),0),
       'answers',coalesce((select (select count(*) from jsonb_object_keys(coalesce(d.data->'items','{}'::jsonb))) from mj_docs d where d.col='answers' and d.id=u.uid::text),0))
     order by u.created), '[]'::jsonb) into users from mj_users u;
-  return jsonb_build_object('ok',true,'users',users);
+  return jsonb_build_object('ok',true,'email',em,'users',users);
 end $$;
-revoke all on function mj_admin(text,text,text,text) from public;
-grant execute on function mj_admin(text,text,text,text) to anon, authenticated;
+revoke all on function mj_admin(text,text) from public, anon;
+grant execute on function mj_admin(text,text) to authenticated;
+
+-- AI 채점 하루 사용량: 학번 확인 뒤 1 늘림. 상한을 넘으면 limit
+create or replace function mj_ai_take(p_sid text, p_pin text, p_limit int)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid; d date := (now() at time zone 'Asia/Seoul')::date; c int;
+begin
+  me := mj_login(p_sid, p_pin);
+  if me is null then return jsonb_build_object('ok',false,'err','wrong_pin'); end if;
+  insert into mj_ai_use(sid,day,n) values (upper(trim(p_sid)),d,0) on conflict do nothing;
+  select n into c from mj_ai_use where sid=upper(trim(p_sid)) and day=d for update;
+  if c >= greatest(coalesce(p_limit,10),1) then return jsonb_build_object('ok',false,'err','limit','n',c); end if;
+  update mj_ai_use set n = n + 1 where sid=upper(trim(p_sid)) and day=d;
+  return jsonb_build_object('ok',true,'n',c+1);
+end $$;
+revoke all on function mj_ai_take(text,text,int) from public;
+grant execute on function mj_ai_take(text,text,int) to anon, authenticated;
