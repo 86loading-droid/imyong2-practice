@@ -170,3 +170,16 @@ begin
 end $$;
 revoke all on function mj_ai_take(text,text,int) from public;
 grant execute on function mj_ai_take(text,text,int) to anon, authenticated;
+
+-- (12-11 추가) AI 호출이 끝내 실패하면 오늘 횟수 되돌림
+create or replace function mj_ai_refund(p_sid text, p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid; d date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  me := mj_login(p_sid, p_pin);
+  if me is null then return jsonb_build_object('ok',false); end if;
+  update mj_ai_use set n = greatest(n - 1, 0) where sid = upper(trim(p_sid)) and day = d;
+  return jsonb_build_object('ok',true);
+end $$;
+revoke all on function mj_ai_refund(text,text) from public;
+grant execute on function mj_ai_refund(text,text) to anon, authenticated;

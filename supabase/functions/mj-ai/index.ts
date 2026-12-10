@@ -42,25 +42,39 @@ Deno.serve(async (req) => {
   for (const im of images) last.parts.push({ inline_data: { mime_type: String(im.mime || "image/jpeg"), data: String(im.data || "") } });
   const gen: any = { temperature: 0.4, maxOutputTokens: 8192 };
   if (b?.json) gen.responseMimeType = "application/json";
-  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
-  // 생각(thinking) 단계를 줄여 응답 시간을 줄임: 2.5 계열은 예산, 3 계열은 단계
-  const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
-  let last_err = "";
+  // 붐빔(503)·일시 오류는 같은 모델 한 번 더, 그래도 안 되면 다음 모델로. 끝내 실패하면 오늘 횟수를 되돌림
+  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+  const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : m.includes("lite") ? {} : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
+  const refund = () => fetch(`${SB}/rest/v1/rpc/mj_ai_refund`, {
+    method: "POST",
+    headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_sid: sid, p_pin: pin }),
+  }).catch(() => null);
+  let last_err = "", last_status = 0;
   for (const m of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ contents, generationConfig: { ...gen, thinkingConfig: think(m) } }),
-    });
-    const j = await r.json().catch(() => null);
-    if (r.ok) {
-      const c = j?.candidates?.[0];
-      const txt = (c?.content?.parts || []).map((p: any) => p.text || "").join("");
-      return out(200, { text: txt, truncated: c?.finishReason === "MAX_TOKENS", model: j?.modelVersion || m, used: tj.n, limit });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({ contents, generationConfig: { ...gen, thinkingConfig: think(m) } }),
+        signal: AbortSignal.timeout(30000),
+      }).catch(() => null);
+      const j = r ? await r.json().catch(() => null) : null;
+      if (r && r.ok) {
+        const c = j?.candidates?.[0];
+        const txt = (c?.content?.parts || []).map((p: any) => p.text || "").join("");
+        if (txt) return out(200, { text: txt, truncated: c?.finishReason === "MAX_TOKENS", model: j?.modelVersion || m, used: tj.n, limit });
+        last_err = "empty"; last_status = 200; break;
+      }
+      last_status = r ? r.status : 0;
+      last_err = (j && j.error && j.error.message) || `HTTP ${last_status}`;
+      const transient = !r || last_status === 429 || last_status >= 500;
+      if (!transient) break;
+      if (last_status === 503 || /high demand/i.test(last_err)) break; // 붐비면 같은 모델을 다시 부르지 않고 바로 다음 모델로
+      if (attempt === 0) await new Promise((ok) => setTimeout(ok, 1500));
     }
-    last_err = (j && j.error && j.error.message) || `HTTP ${r.status}`;
-    if (r.status === 429) return out(429, { code: "rate_limited", message: last_err });
-    if (r.status !== 404 && r.status !== 400) break;
   }
-  return out(502, { code: "ai_error", message: last_err.slice(0, 300) });
+  await refund();
+  const busy = last_status === 429 || last_status === 503 || /high demand|overloaded|unavailable/i.test(last_err);
+  return out(busy ? 503 : 502, { code: busy ? "ai_busy" : "ai_error", message: last_err.slice(0, 300) });
 });
