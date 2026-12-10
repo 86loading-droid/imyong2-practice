@@ -94,3 +94,62 @@ returns jsonb language sql security definer set search_path = public as $$
 $$;
 revoke all on function mj_since(text,timestamptz) from public;
 grant execute on function mj_since(text,timestamptz) to anon, authenticated;
+-- (12-10 추가) 관리자 화면: 학생 비밀번호 원문 보기·초기화. 교수님 지시(비밀번호는 관리자만 보인다)
+alter table mj_users add column if not exists pin_plain text;
+alter table mj_users add column if not exists last_login timestamptz;
+create table if not exists mj_admins(sid text primary key);
+alter table mj_admins enable row level security;
+revoke all on mj_admins from anon, authenticated;
+
+-- 로그인: 성공하면 원문 비밀번호·최근 접속 기록. pin_hash 가 빈 값이면(관리자 초기화) 이번 비밀번호로 새로 등록
+create or replace function mj_login(p_sid text, p_pin text)
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
+declare u mj_users;
+begin
+  p_sid := upper(trim(coalesce(p_sid,'')));
+  if length(p_sid) < 4 or length(p_sid) > 20 or p_sid !~ '^[0-9A-Z]+$' then raise exception 'bad_sid'; end if;
+  if length(coalesce(p_pin,'')) < 4 then raise exception 'bad_pin'; end if;
+  select * into u from mj_users where sid = p_sid;
+  if not found then
+    insert into mj_users(sid,pin_hash,pin_plain,last_login) values (p_sid, crypt(p_pin, gen_salt('bf')), p_pin, now()) returning * into u;
+    return u.uid;
+  end if;
+  if u.pin_hash = '' then
+    update mj_users set pin_hash = crypt(p_pin, gen_salt('bf')), pin_plain = p_pin, fails = 0, locked_until = null, last_login = now() where sid = p_sid;
+    return u.uid;
+  end if;
+  if u.locked_until is not null and u.locked_until > now() then raise exception 'locked'; end if;
+  if crypt(p_pin, u.pin_hash) = u.pin_hash then
+    update mj_users set fails = 0, locked_until = null, last_login = now(),
+      pin_plain = case when pin_plain is distinct from p_pin then p_pin else pin_plain end
+      where sid = p_sid;
+    return u.uid;
+  end if;
+  update mj_users set fails = fails + 1,
+    locked_until = case when fails + 1 >= 5 then now() + interval '10 minutes' else null end
+    where sid = p_sid;
+  return null;
+end $$;
+
+-- 관리자: list(계정 목록) / reset(비밀번호 초기화). 관리자 학번이 아니면 not_admin
+create or replace function mj_admin(p_sid text, p_pin text, p_act text, p_target text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare me uuid; users jsonb;
+begin
+  me := mj_login(p_sid, p_pin);
+  if me is null then return jsonb_build_object('ok',false,'err','wrong_pin'); end if;
+  if not exists (select 1 from mj_admins where sid = upper(trim(p_sid))) then return jsonb_build_object('ok',false,'err','not_admin'); end if;
+  if p_act = 'reset' then
+    if exists (select 1 from mj_admins where sid = upper(trim(coalesce(p_target,'')))) then raise exception 'cannot_reset_admin'; end if;
+    update mj_users set pin_hash = '', pin_plain = null, fails = 0, locked_until = null where sid = upper(trim(coalesce(p_target,'')));
+  elsif p_act <> 'list' then raise exception 'bad_act';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'sid',u.sid,'uid',u.uid,'pin_plain',u.pin_plain,'reset',u.pin_hash = '','created',u.created,'last_login',u.last_login,
+      'fails',u.fails,'locked_until',u.locked_until,'admin',exists(select 1 from mj_admins a where a.sid=u.sid),
+      'answers',coalesce((select (select count(*) from jsonb_object_keys(coalesce(d.data->'items','{}'::jsonb))) from mj_docs d where d.col='answers' and d.id=u.uid::text),0))
+    order by u.created), '[]'::jsonb) into users from mj_users u;
+  return jsonb_build_object('ok',true,'users',users);
+end $$;
+revoke all on function mj_admin(text,text,text,text) from public;
+grant execute on function mj_admin(text,text,text,text) to anon, authenticated;
