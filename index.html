@@ -476,7 +476,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1209-8';
+const APP_VER='판 1210-9';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -778,10 +778,10 @@ async function saveAnswer(id,text,g){
   const prev=[...(Array.isArray(old.prev)?old.prev:[])];if(old.text&&old.text!==text&&old.grade)prev.unshift({text:old.text.slice(0,1500),score:scoreOf(old.grade),at:old.at||0});
   const rec={text,at:Date.now(),grade:gg,score:scoreOf(gg),att:att.slice(0,10),reg:S.reg,prev:prev.slice(0,2)};
   if(old.video)rec.video=old.video;
-  S.local[id]=rec;saveLocal();S.mine[id]=rec;await pushMine();
+  S.local[id]=rec;saveLocal();S.mine[id]=rec;if(PUB()&&!(S.db&&S.uid)){saveNote(false,'이 휴대폰에만 저장했습니다. 첫 화면에서 학번으로 들어오면 서버에 올라갑니다.');return}await pushMine();
 }
-function saveNote(ok){let n=document.getElementById('savenote');if(!n){n=document.createElement('div');n.id='savenote';n.setAttribute('role','status');n.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;padding:10px 14px;border-radius:10px;font-size:15px;max-width:92vw;box-shadow:0 2px 10px rgba(0,0,0,.2)';document.body.appendChild(n)}
-  n.style.background=ok?'var(--ink,#222)':'#b42318';n.style.color='#fff';n.textContent=ok?'저장했습니다':'저장하지 못했습니다. 인터넷 연결을 확인하면 다음 저장 때 함께 올라갑니다.';n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},ok?1500:6000)}
+function saveNote(ok,custom){let n=document.getElementById('savenote');if(!n){n=document.createElement('div');n.id='savenote';n.setAttribute('role','status');n.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;padding:10px 14px;border-radius:10px;font-size:15px;max-width:92vw;box-shadow:0 2px 10px rgba(0,0,0,.2)';document.body.appendChild(n)}
+  n.style.background=ok?'var(--ink,#222)':'#b42318';n.style.color='#fff';n.textContent=custom||(ok?'저장했습니다':'저장하지 못했습니다. 인터넷 연결을 확인하면 다음 저장 때 함께 올라갑니다.');n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>{n.hidden=true},ok?1500:6000)}
 function pushMine(){if(!(S.db&&S.uid))return Promise.resolve();S.wq=(S.wq||Promise.resolve()).then(()=>S.db.doc('answers/'+S.uid).set({nick:S.nick,items:S.mine,updated:Date.now()})).then(()=>{if(PUB())saveNote(true)}).catch(()=>{if(PUB())saveNote(false)});return S.wq}
 function renderOthers(x,host){
   const list=S.others.filter(o=>o.items&&o.items[x.id]&&o.uid!==S.uid);
@@ -1452,7 +1452,8 @@ function mockGen(items,m,r,host){
   host.scrollIntoView({behavior:'smooth',block:'start'});
 }
 (function(){const set=t=>{document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('theme');if(b)b.textContent=t==='dark'?'밝게':'어둡게'};let t='light';try{t=localStorage.getItem('mj_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}set(t);document.addEventListener('click',e=>{if(e.target&&e.target.id==='theme'){t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';set(t);try{localStorage.setItem('mj_theme',t)}catch(e){}}})})();
-function route(){const h=(location.hash||'#today').slice(1);const v=views[h]?h:'today';S.tab=v;clearInterval(timer);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));views[v]();}
+function route(){const h=(location.hash||'#today').slice(1);const v=views[h]?h:'today';S.tab=v;clearInterval(timer);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));views[v]();loginBar(v);}
+function loginBar(v){try{if(!PUB()||(S.db&&S.uid)||v==='today'||!['practice','mock','demo','five'].includes(v))return;const m=document.getElementById('main');if(!m||m.querySelector('#loginbar'))return;const d=document.createElement('div');d.id='loginbar';d.setAttribute('role','alert');d.style.cssText='border:2px solid #b42318;border-radius:10px;padding:10px 14px;margin:0 0 14px;line-height:1.5';d.innerHTML='아직 학번으로 들어오지 않아 <b>답안이 서버에 저장되지 않습니다</b>(이 휴대폰에만 남음). <a href="#today">첫 화면에서 학번·비밀번호로 들어가기</a> — 들어오면 이 휴대폰에 남은 답안도 함께 올라갑니다.';m.insertBefore(d,m.firstChild)}catch(e){}}
 {const sel=document.getElementById('regsel');sel.innerHTML=['전체',...RGN].map(r=>`<option value="${r}">${r==='전체'?'전체 지역':r}</option>`).join('');sel.value=S.reg;sel.onchange=()=>{setReg(sel.value);route()}}
 window.addEventListener('hashchange',route);route();
 

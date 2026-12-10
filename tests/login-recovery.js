@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const p=await ctx.newPage();const errs=[],puts=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route(/supabase\.co/,r=>{const u=r.request().url();if(u.includes('mj_put'))puts.push(JSON.parse(r.request().postData()));r.fulfill({status:200,contentType:'application/json',body:u.includes('mj_login')?'"11111111-2222-3333-4444-555555555555"':u.includes('mj_since')?'{"now":"2026-12-10T02:00:00Z","rows":[]}':'{"ok":true}'})});
+await p.route(/jsdelivr|googleapis|gstatic/,r=>r.abort());
+await p.goto('http://localhost:8766/imyong2-practice/#practice');await p.waitForTimeout(1200);
+console.log('bar on practice:',!!await p.$('#loginbar'));
+await p.goto('http://localhost:8766/imyong2-practice/#today');await p.waitForTimeout(900);
+await p.fill('#ans','텍스트로 응시한 답안입니다. 첫째 학생의 문제점은 참여가 어렵다는 것입니다. 둘째 해결 방안으로 그림 카드를 쓰겠습니다.');await p.click('#grade');await p.waitForTimeout(1000);
+console.log('note:',await p.textContent('#savenote'),'puts before login:',puts.length,'local:',await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('mj_local')||'{}')).length));
+await p.reload();await p.waitForTimeout(900);await p.fill('#psid','25B2004');await p.fill('#ppin','1234');await p.click('#plf button');await p.waitForTimeout(1500);
+const last=puts[puts.length-1];console.log('after login puts:',puts.length,'items:',last?Object.keys(last.p_data.items).length:0,'text:',last?Object.values(last.p_data.items)[0].text.slice(0,20):'');
+await p.goto('http://localhost:8766/imyong2-practice/#practice');await p.waitForTimeout(800);console.log('bar after login:',!!await p.$('#loginbar'),'errs',JSON.stringify(errs));await b.close()})();
