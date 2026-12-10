@@ -43,22 +43,24 @@ Deno.serve(async (req) => {
   const gen: any = { temperature: 0.4, maxOutputTokens: 8192 };
   if (b?.json) gen.responseMimeType = "application/json";
   const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
+  // 생각(thinking) 단계를 줄여 응답 시간을 줄임: 2.5 계열은 예산, 3 계열은 단계
+  const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
   let last_err = "";
   for (const m of models) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ contents, generationConfig: gen }),
+      body: JSON.stringify({ contents, generationConfig: { ...gen, thinkingConfig: think(m) } }),
     });
     const j = await r.json().catch(() => null);
     if (r.ok) {
       const c = j?.candidates?.[0];
       const txt = (c?.content?.parts || []).map((p: any) => p.text || "").join("");
-      return out(200, { text: txt, truncated: c?.finishReason === "MAX_TOKENS", model: m, used: tj.n, limit });
+      return out(200, { text: txt, truncated: c?.finishReason === "MAX_TOKENS", model: j?.modelVersion || m, used: tj.n, limit });
     }
     last_err = (j && j.error && j.error.message) || `HTTP ${r.status}`;
     if (r.status === 429) return out(429, { code: "rate_limited", message: last_err });
-    if (r.status !== 404) break;
+    if (r.status !== 404 && r.status !== 400) break;
   }
   return out(502, { code: "ai_error", message: last_err.slice(0, 300) });
 });
