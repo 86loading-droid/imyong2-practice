@@ -43,7 +43,9 @@ Deno.serve(async (req) => {
   const gen: any = { temperature: 0.4, maxOutputTokens: 8192 };
   if (b?.json) gen.responseMimeType = "application/json";
   // 붐빔(503)·일시 오류는 같은 모델 한 번 더, 그래도 안 되면 다음 모델로. 끝내 실패하면 오늘 횟수를 되돌림
-  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest"];
+  // 무료 등급에서는 flash-lite 가 덜 붐벼 먼저 쓰고, 안 되면 flash, pro 순서
+  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-lite-latest", "gemini-flash-latest", "gemma-3-27b-it", "gemini-pro-latest"];
+  // gemma 는 무료 한도가 넉넉하지만 JSON 모드·생각 설정을 받지 않음
   const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : m.includes("lite") ? {} : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
   const refund = () => fetch(`${SB}/rest/v1/rpc/mj_ai_refund`, {
     method: "POST",
@@ -58,7 +60,7 @@ Deno.serve(async (req) => {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-        body: JSON.stringify({ contents, generationConfig: { ...gen, thinkingConfig: think(m) } }),
+        body: JSON.stringify({ contents, generationConfig: m.startsWith("gemma") ? { temperature: gen.temperature, maxOutputTokens: gen.maxOutputTokens } : { ...gen, thinkingConfig: think(m) } }),
         signal: AbortSignal.timeout(Math.max(5000, 45000 - (Date.now() - t0))),
       }).catch(() => null);
       const j = r ? await r.json().catch(() => null) : null;
