@@ -1,3 +1,5 @@
-# 매일 점검 때 새 글을 확인할 카페(한 줄에 하나). 교수님이 알려 준 주소(2026-12-11).
+# 매일 점검 때 새 글을 확인할 카페 게시판(한 줄에 하나). 카페: WE ARE SPECIAL ♥ (https://cafe.daum.net/uu-study)
 # 다음 카페는 자동 수집을 막아 두어(robots) 서버에서는 읽을 수 없다. 교수님 Chrome(카페 회원 로그인)으로만 읽는다.
-https://cafe.daum.net/uu-study
+https://cafe.daum.net/uu-study/Q0p8	(2차) 면접 자료실
+https://cafe.daum.net/uu-study/Q0p7	(2차) 수업시연 자료실
+https://cafe.daum.net/uu-study/RFYM	(2차) 지도안 자료실
