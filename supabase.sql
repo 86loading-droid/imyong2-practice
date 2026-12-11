@@ -183,3 +183,32 @@ begin
 end $$;
 revoke all on function mj_ai_refund(text,text) from public;
 grant execute on function mj_ai_refund(text,text) to anon, authenticated;
+
+-- (12-11 추가) 컴퓨터 없이 도는 매일 점검용: 학생 개인정보 없는 집계만 돌려줌, AI 점검 호출은 하루 5회까지
+create or replace function mj_health()
+returns jsonb language sql security definer set search_path = public as $$
+  select jsonb_build_object(
+    'now', now(),
+    'students', (select count(*) from mj_users where sid not like 'ZZ%'),
+    'active_1d', (select count(*) from mj_users where sid not like 'ZZ%' and last_login > now() - interval '1 day'),
+    'locked', (select count(*) from mj_users where locked_until > now()),
+    'reset_pending', (select count(*) from mj_users where pin_hash = ''),
+    'answer_docs', (select count(*) from mj_docs where col = 'answers'),
+    'answers', (select coalesce(sum((select count(*) from jsonb_object_keys(coalesce(data->'items','{}'::jsonb)))),0) from mj_docs where col = 'answers'),
+    'ai_today', (select coalesce(sum(n),0) from mj_ai_use where sid not like '\_%' and day = (now() at time zone 'Asia/Seoul')::date),
+    'ai_maxed', (select count(*) from mj_ai_use where sid not like '\_%' and day = (now() at time zone 'Asia/Seoul')::date and n >= 10));
+$$;
+grant execute on function mj_health() to anon, authenticated;
+
+create or replace function mj_health_take()
+returns boolean language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Asia/Seoul')::date; c int;
+begin
+  insert into mj_ai_use(sid,day,n) values ('_HEALTH',d,0) on conflict do nothing;
+  select n into c from mj_ai_use where sid='_HEALTH' and day=d for update;
+  if c >= 5 then return false; end if;
+  update mj_ai_use set n = n + 1 where sid='_HEALTH' and day=d;
+  return true;
+end $$;
+revoke all on function mj_health_take() from public;
+grant execute on function mj_health_take() to anon, authenticated;

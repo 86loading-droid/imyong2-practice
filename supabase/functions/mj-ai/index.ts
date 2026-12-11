@@ -26,12 +26,19 @@ Deno.serve(async (req) => {
   if (!key) return out(503, { code: "not_configured", message: "AI 키가 아직 설정되지 않았습니다." });
   const SB = Deno.env.get("SUPABASE_URL")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
   const limit = Number(Deno.env.get("AI_DAILY") || 10);
-  const t = await fetch(`${SB}/rest/v1/rpc/mj_ai_take`, {
+  // 매일 점검(health): 학생 계정 없이 짧은 문장 하나로 AI 응답만 확인, 하루 5회까지
+  const health = b?.health === true;
+  const t = await fetch(`${SB}/rest/v1/rpc/${health ? "mj_health_take" : "mj_ai_take"}`, {
     method: "POST",
     headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_sid: sid, p_pin: pin, p_limit: limit }),
+    body: JSON.stringify(health ? {} : { p_sid: sid, p_pin: pin, p_limit: limit }),
   });
-  const tj = await t.json().catch(() => null);
+  let tj = await t.json().catch(() => null);
+  if (health) {
+    if (tj !== true) return out(429, { code: "health_limit" });
+    tj = { ok: true, n: 0 };
+    input = "다음 문장을 한 단어로 요약하세요: 특수교사 임용 면접 연습";
+  }
   if (!t.ok) return out(401, { code: "login", message: (tj && tj.message) || "login" });
   if (!tj?.ok) return out(tj?.err === "limit" ? 429 : 401, { code: tj?.err === "limit" ? "daily_limit" : "not_granted", limit });
 
@@ -47,7 +54,7 @@ Deno.serve(async (req) => {
   const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-lite-latest", "gemini-flash-latest", "gemma-3-27b-it", "gemini-pro-latest"];
   // gemma 는 무료 한도가 넉넉하지만 JSON 모드·생각 설정을 받지 않음
   const think = (m: string) => m.includes("2.5") ? { thinkingBudget: Number(Deno.env.get("AI_THINK") || 512) } : m.includes("lite") ? {} : { thinkingLevel: Deno.env.get("AI_THINK_LEVEL") || "low" };
-  const refund = () => fetch(`${SB}/rest/v1/rpc/mj_ai_refund`, {
+  const refund = () => health ? Promise.resolve(null) : fetch(`${SB}/rest/v1/rpc/mj_ai_refund`, {
     method: "POST",
     headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" },
     body: JSON.stringify({ p_sid: sid, p_pin: pin }),

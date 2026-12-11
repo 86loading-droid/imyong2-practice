@@ -1,0 +1,43 @@
+# 매일 점검: 교수님 컴퓨터가 꺼져 있어도 GitHub 서버에서 돈다.
+# 결과는 .github/last-check.txt 에 한 줄씩 쌓이고, 예약 점검(Claude)이 이 파일을 읽는다.
+# 덤으로 Supabase 무료 프로젝트가 7일 쉬어 멈추는 것도 막는다.
+name: daily-check
+on:
+  schedule:
+    - cron: "17 7 * * *"   # 한국 시간 16:17
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: check
+        shell: bash
+        run: |
+          set +e
+          SB_URL=$(grep -o 'url:"[^"]*"' config.js | head -1 | cut -d'"' -f2)
+          SB_KEY=$(grep -o 'key:"[^"]*"' config.js | head -1 | cut -d'"' -f2)
+          NOW=$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')
+          SITE=$(curl -s -m 30 -o site.html -w '%{http_code}' https://imyong2-practice.netlify.app/)
+          VER=$(grep -o "판 [0-9]\{4\}-[0-9]*" site.html | head -1)
+          HEALTH=$(curl -s -m 30 -X POST "$SB_URL/rest/v1/rpc/mj_health" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H 'Content-Type: application/json' -d '{}')
+          T0=$(date +%s)
+          AI=$(curl -s -m 70 -X POST "$SB_URL/functions/v1/mj-ai" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H 'Content-Type: application/json' -d '{"health":true,"input":""}')
+          AIS=$(( $(date +%s) - T0 ))
+          AIRES=$(echo "$AI" | python3 -c 'import sys,json
+          try:
+            j=json.load(sys.stdin); print(("성공 "+j["model"]) if j.get("text") else ("실패 "+str(j.get("code"))))
+          except Exception as e: print("실패 응답없음")')
+          OK=정상
+          [ "$SITE" = "200" ] && [ -n "$VER" ] || OK=이상
+          echo "$HEALTH" | grep -q '"students"' || OK=이상
+          echo "$AIRES" | grep -q '^성공' || OK="$OK(AI붐빔)"
+          LINE="$NOW  $OK  사이트 $SITE $VER | 집계 $HEALTH | AI $AIRES ${AIS}초"
+          echo "$LINE"
+          mkdir -p .github && echo "$LINE" >> .github/last-check.txt
+          tail -n 60 .github/last-check.txt > .github/tmp && mv .github/tmp .github/last-check.txt
+          git config user.name "daily-check"; git config user.email "actions@users.noreply.github.com"
+          git add .github/last-check.txt && git commit -qm "매일 점검 $NOW $OK" && git push -q
