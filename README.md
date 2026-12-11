@@ -22,3 +22,8 @@ Claude 연습실을 고칠 때마다 `python3 tools/build.py <원본>` 후 main 
 
 ## Claude 연습실에서만 되는 것
 AI 채점·AI 피드백·받아쓰기: https://claude.ai/artifact/KhMHQhR4S63VNEbjaxtEQe
+
+## 원본과 매일 점검 (2026-12-11)
+- 화면 원본: `src/app-source.html` (Claude 연습실 아티팩트와 같은 내용). 고친 뒤 `python3 tools/build.py src/app-source.html` 로 루트 `index.html` 을 만든다.
+- 매일 점검: `.github/workflows/daily-check.yml` 이 한국 시간 16:17 에 GitHub 서버에서 사이트·서버 집계(mj_health)·AI 응답(mj-ai 점검 모드)을 확인해 `.github/last-check.txt` 에 남긴다. 교수님 컴퓨터가 꺼져 있어도 돈다.
+- 카페 새 글: `.github/cafe-sources.txt` 의 게시판을 확인하고, 반영한 글은 `.github/cafe-seen.txt` 에 적는다. 반영 내용은 `data/cafe-updates.md` 에 쌓는다.
