@@ -23,7 +23,7 @@ const btns=await p.evaluate(()=>({dcam:!document.getElementById('dcam').hidden,d
 console.log('buttons',JSON.stringify(btns));
 const t0=Date.now();
 if(mode==='file'){
-  await p.fill('#dq','초등 3학년 과학 「자석의 성질」\n조건 1. 도입에서 학습 목표를 제시할 것\n조건 2. 학생 A에게 보조공학을 활용할 것');await p.selectOption('#dstep','1');await p.setInputFiles('#dvc',SP+'vid/'+(process.argv[3]||'silyeon_test.mp4')+'');
+  await p.fill('#dq','초등 3학년 과학 「자석의 성질」\n조건 1. 도입에서 학습 목표를 제시할 것\n조건 2. 학생 A에게 보조공학을 활용할 것');await p.selectOption('#dstep','1');await p.setInputFiles('#dvc',SP+'vid/'+(process.argv[3]||'silyeon_test.mp4')+'');await p.waitForSelector('#dpick:not([hidden])',{timeout:120000});await p.waitForTimeout(800);if(process.env.TAP){const [tx,ty]=process.env.TAP.split(',').map(Number);const bb=await (await p.$('#dv')).boundingBox();const vw=await p.evaluate(()=>{const v=document.getElementById('dv');return v.videoWidth/v.videoHeight});const h=bb.width/vw;await p.mouse.click(bb.x+tx*bb.width,bb.y+(bb.height-h)/2+ty*h);console.log('tapped',tx,ty)}else await p.click('#dpickgo');
   await p.waitForFunction(()=>/분석을 마쳤|열지 못|불러오지 못/.test(document.getElementById('dmsg').textContent),null,{timeout:900000,polling:2000});
 }else{
   await p.click('#dcam');

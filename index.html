@@ -178,7 +178,7 @@ nav a.on .dev{color:var(--onboard);border-color:var(--onboard)}
 dialog#fbd{border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:18px}dialog#fbd::backdrop{background:rgba(0,0,0,.45)}
 .fbf label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}.fbf select{width:100%;min-height:42px;font:15px "IBM Plex Sans KR",sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px}
 .fbfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-video[hidden],canvas[hidden]{display:none!important}
+video[hidden],canvas[hidden],.row[hidden],div[hidden]{display:none!important}
 </style>
 
 <header>
@@ -496,7 +496,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1213-17';
+const APP_VER='판 1213-19';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -1016,13 +1016,13 @@ function analyze(fr,ar,step,audio,PW){
   sup.sort((a,b)=>a.t-b.t);R.support=sup.slice(0,80);
   /* ---------- 얼굴 표정 ---------- */
   {const E=F.filter(o=>o.ok&&o.ex);if(E.length>=6){const g=k=>E.map(o=>o.ex[k]);const bmw=med(g('mw')),bcl=med(g('cl')),bbh=med(g('bh'));
-    const sm=F.map(o=>!!(o.ok&&o.ex&&((o.ex.mw>=Math.max(0.42,bmw*1.05)&&o.ex.cl>bcl+0.004)||o.ex.cl>=0.02||(o.ex.mw>=0.46&&o.ex.cl>=0))));
+    const sm=F.map(o=>!!(o.ok&&o.ex&&((o.ex.mw>=bmw*1.10&&o.ex.cl>=bcl+0.02)||o.ex.cl>=bcl+0.045||(o.ex.mw>=0.46&&o.ex.cl>=0))));
     const sdv=a=>{const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))))};
     const mvBrow=sdv(g('bh'))/Math.max(0.01,bbh),mvMouth=sdv(g('mw'))/Math.max(0.01,bmw);
     const px=med(g('px'));
     R.expr={seen:Math.round(E.length/Math.max(1,n)*100),smile:Math.round(sm.filter(Boolean).length/Math.max(1,E.length)*100),smileEv:events(i=>sm[i],1).length,
       move:Math.round((mvBrow+mvMouth)*100),open:Math.round(E.filter(o=>o.ex.mo>0.07).length/E.length*100),
-      flat:events(i=>{const o=F[i];return !!(o&&o.ok&&o.ex&&!sm[i]&&o.ex.mo<0.04)},20).length,px:Math.round(px),small:px<70}}
+      flat:events(i=>{const o=F[i];return !!(o&&o.ok&&o.ex&&!sm[i]&&o.ex.mo<0.04)},20).length,px:Math.round(px),small:px<70,tiny:px<45}}
    else R.expr={seen:Math.round(E.length/Math.max(1,n)*100),none:true}}
   /* ---------- 음성 ---------- */
   if(audio)R.voice=audio;
@@ -1070,7 +1070,7 @@ function grade(R){
   g.gaze=R.gaze?Math.round(((L(R.gaze.students,80,65,50)||1)+(L(R.gaze.spread,75,55,35)||1)+(Li(R.gaze.back,8,15,25)||1))/3):null;
   g.hand=R.hand?Math.round(((L(R.hand.use,30,18,8)||1)+(L(R.hand.pointEv,6,3,1)||1)+(Li(R.hand.touch+R.hand.hide,5,12,25)||1))/3):null;
   g.body=R.body?Math.round(((L(R.body.front,70,55,40)||1)+(L(R.body.bendEv,3,1,1)||1)+(Li(R.body.tilt,6,10,15)||1))/3):null;
-  if(R.expr&&!R.expr.none)g.face=Math.round(((L(R.expr.smile,20,10,4)||1)+(L(R.expr.move,30,18,10)||1)+(Li(R.expr.flat,0,1,3)||1))/3);
+  if(R.expr&&!R.expr.none&&!R.expr.tiny)g.face=Math.round(((L(R.expr.smile,20,10,4)||1)+(L(R.expr.move,30,18,10)||1)+(Li(R.expr.flat,0,1,3)||1))/3);
   if(R.voice){const v=R.voice;g.voice=Math.round(((v.rate==null?2:v.rate>=3.5&&v.rate<=5.5?4:v.rate>=3&&v.rate<=6.2?3:2)+(L(v.pause3pm,1.5,0.8,0.3)||1)+(v.pitchVar==null?2:L(v.pitchVar,3,2,1.2))+(L(v.loudVar,6,4.5,3)||1))/4)}
   return g;
 }
@@ -1095,6 +1095,15 @@ const r4=v=>Math.round(v*1e4)/1e4;
 function holOnce(h,img){return new Promise(ok=>{h.onResults(r=>{const P=a=>a?a.map(q=>[r4(q.x),r4(q.y),r4(q.z||0),Math.round((q.visibility??1)*100)/100]):null;
   ok({p:P(r.poseLandmarks),f:r.faceLandmarks?FK.map(i=>{const q=r.faceLandmarks[i];return q?[r4(q.x),r4(q.y),r4(q.z||0)]:[0,0,0]}):null,l:P(r.leftHandLandmarks),r:P(r.rightHandLandmarks)})});
   h.send({image:img}).catch(()=>ok({p:null,f:null,l:null,r:null}))})}
+/* 다른 사람(학생·평가자)이 함께 찍혔을 때: 교사를 둘러싼 부분만 잘라 분석하고, 교사를 따라 자르는 틀을 옮김. 좌표는 원래 화면 기준으로 되돌림 */
+const holCv=document.createElement('canvas');
+async function holAt(h,src,sel){if(!sel)return holOnce(h,src);const W=src.videoWidth,H=src.videoHeight;if(!W||!H)return holOnce(h,src);
+  const bh=Math.min(H,sel.h*H),bw=Math.min(W,sel.w*H);const x0=Math.max(0,Math.min(W-bw,sel.x*W-bw/2)),y0=Math.max(0,Math.min(H-bh,sel.y*H-bh*0.45));
+  const k=Math.min(1,640/bh);holCv.width=Math.round(bw*k);holCv.height=Math.round(bh*k);holCv.getContext('2d').drawImage(src,x0,y0,bw,bh,0,0,holCv.width,holCv.height);
+  const F=await holOnce(h,holCv);const M=q=>q?[r4((x0+q[0]*bw)/W),r4((y0+q[1]*bh)/H),...q.slice(2)]:q;const MA=a=>a?a.map(M):a;
+  F.p=MA(F.p);F.f=MA(F.f);F.l=MA(F.l);F.r=MA(F.r);
+  if(F.p&&[11,12].every(i=>F.p[i][3]>0.5)){const ids=[11,12,23,24].filter(i=>F.p[i][3]>0.4);const cx=ids.reduce((a,i)=>a+F.p[i][0],0)/ids.length,cy=ids.reduce((a,i)=>a+F.p[i][1],0)/ids.length;sel.x=sel.x*0.6+cx*0.4;sel.y=sel.y*0.6+cy*0.4;sel.miss=0}else sel.miss=(sel.miss||0)+1;
+  return F}
 /* 받아쓰기 파일(.srt .vtt, 클로바노트 .txt) 또는 붙여 넣은 글 → [{t,text}] */
 function parseTr(src){const out=[];const ts=s=>{const m=s.match(/(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d+))?/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):null};
   const L=String(src||'').replace(/\r/g,'').split('\n');let cur=null;
@@ -1235,8 +1244,8 @@ function demo2HTML(R,G){
   <div class="scroll"><table>${tr('몸 방향',`정면 ${B.front}% · 옆 ${B.side}% · 등 ${B.back}%`,'')}${tr('몸 숙임·무릎 굽힘',`숙임 ${B.bend}% · 무릎 굽힘 ${B.crouch}% · ${B.bendEv}번`,B.bendEv<1?'개별 지원 장면에서 학생 눈높이로 몸을 낮추세요':'학생 눈높이에 맞춘 장면')}
    ${tr('어깨 기울기',`평균 ${B.tilt}도`,B.tilt>8?'한쪽으로 기대 선 자세가 잦습니다':'')}</table></div>
   <h3 style="margin:16px 0 4px;font-size:17px">얼굴 표정${g('face')}</h3>
-  ${R.expr&&!R.expr.none?`${R.expr.small?`<p class="note" style="margin:0 0 6px">얼굴이 작게 찍혀(얼굴 폭 약 ${R.expr.px}화소) 표정 수치는 거칠게 잰 값입니다. 표정을 제대로 보려면 교사 얼굴이 더 크게 들어오도록 가까이에서 한 번 더 찍어 보세요.</p>`:''}<div class="scroll"><table>${tr('표정을 잰 장면',`${R.expr.seen}% (학생 쪽을 보고 얼굴이 잡힌 장면)`,'')}${tr('미소 보인 장면(추정)',`${R.expr.smile}% · ${R.expr.smileEv}번`,R.expr.smile<10?'칭찬·격려할 때 웃는 얼굴이 거의 보이지 않습니다. 특수교육대상 학생에게는 표정이 정서적 지원이자 강화입니다':'')}
-   ${tr('표정 움직임',`${R.expr.move}점(눈썹·입 모양 변화)`,R.expr.move<18?'표정이 굳어 있습니다. 놀람·기대·칭찬을 얼굴로도 크게 보여 주세요':'')}${tr('입 모양(말할 때 입 벌림)',`${R.expr.open}%`,R.expr.open<20?'입을 작게 벌려 말합니다. 또박또박 입 모양을 보여 주면 청각·언어 지원이 됩니다':'')}
+  ${R.expr&&!R.expr.none?`${R.expr.tiny?`<p class="note" style="margin:0 0 6px">얼굴이 아주 작게 찍혀(얼굴 폭 약 ${R.expr.px}화소) 입꼬리·입 모양을 믿을 만큼 잴 수 없어 표정 등급은 매기지 않았습니다. 아래 값은 참고만 하고, 표정은 「10개 영역 AI 피드백」의 장면 사진 판단을 보세요. 표정까지 보려면 교사가 화면 높이의 절반 이상 차도록 더 가까이에서 찍으세요.</p>`:R.expr.small?`<p class="note" style="margin:0 0 6px">얼굴이 작게 찍혀(얼굴 폭 약 ${R.expr.px}화소) 표정 수치는 거칠게 잰 값입니다. 표정을 제대로 보려면 교사 얼굴이 더 크게 들어오도록 가까이에서 한 번 더 찍어 보세요.</p>`:''}<div class="scroll"><table>${tr('표정을 잰 장면',`${R.expr.seen}% (학생 쪽을 보고 얼굴이 잡힌 장면)`,'')}${tr('미소 보인 장면(추정)',`${R.expr.smile}% · ${R.expr.smileEv}번`,!R.expr.tiny&&R.expr.smile<10?'칭찬·격려할 때 웃는 얼굴이 거의 보이지 않습니다. 특수교육대상 학생에게는 표정이 정서적 지원이자 강화입니다':'')}
+   ${tr('표정 움직임',`${R.expr.move}점(눈썹·입 모양 변화)`,!R.expr.tiny&&R.expr.move<18?'표정이 굳어 있습니다. 놀람·기대·칭찬을 얼굴로도 크게 보여 주세요':'')}${tr('입 모양(말할 때 입 벌림)',`${R.expr.open}%`,!R.expr.tiny&&R.expr.open<20?'입을 작게 벌려 말합니다. 또박또박 입 모양을 보여 주면 청각·언어 지원이 됩니다':'')}
    ${tr('20초 넘게 굳은 표정',`${R.expr.flat}번`,'')}</table></div>`:`<p class="note">${R.expr&&R.expr.seen?'학생 쪽을 보며 얼굴이 잡힌 장면이 적어':'얼굴이 잡히지 않아'} 표정을 재지 못했습니다. 교사 얼굴이 보이도록 찍어 주세요.</p>`}
   <h3 style="margin:16px 0 4px;font-size:17px">목소리(언어적 표현)${g('voice')}</h3>
   ${V?`<div class="scroll"><table>${tr('말한 시간',`${V.speak}% · 말 덩어리 ${V.utt}개(평균 ${V.meanUtt}초)`,V.speak>85?'쉬지 않고 계속 말합니다. 발문 뒤에는 기다리세요':'')}${tr('말 빠르기(추정)',V.rate!=null?`1초에 약 ${V.rate}음절`:'계산 못 함',V.rate>5.8?'빠릅니다. 특수교육대상 학생에게는 천천히 또박또박':V.rate!=null&&V.rate<3.2?'느리거나 끊김이 많습니다':'')}
@@ -1262,17 +1271,17 @@ function demoView(main){
     <div class="tset"><span>카메라</span><select id="dlface" style="min-height:40px;font:15px 'IBM Plex Sans KR',sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 8px"><option value="environment">뒤쪽(삼각대·책상에 세울 때)</option><option value="user">앞쪽(화면을 보며 찍을 때)</option></select><span>실연 시간</span><select id="dllim" style="min-height:40px;font:15px 'IBM Plex Sans KR',sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 8px"><option value="300">5분</option><option value="600">10분</option><option value="900" selected>15분</option><option value="1200">20분</option><option value="1500">25분</option></select></div>
     <label style="font-size:14px;display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="dlmic" checked> 목소리도 분석(마이크)</label><label id="dldictl" style="font-size:14px;display:flex;align-items:center;gap:6px" hidden><input type="checkbox" id="dldict" checked> 말한 내용을 글로 받아 언어적 지원까지 분석</label>
     <div class="row"><button class="pri" id="dlgo" disabled>실연 시작</button><button id="dlstop" disabled>끝내고 분석</button><button id="dlclose">카메라 끄기</button></div>
-    <p class="note" id="dlframe">교사가 잡히면 관절과 손가락 선이 노랗게 표시됩니다. 실연 중에는 화면을 켜 둔 채로 두세요.</p><p class="note" id="dlpart" style="min-height:18px"></p></div>
+    <p class="note" id="dlframe">교사가 잡히면 관절과 손가락 선이 노랗게 표시됩니다. 다른 사람이 함께 찍히면 화면 속 교사를 눌러 주세요. 실연 중에는 화면을 켜 둔 채로 두세요.</p><p class="note" id="dlpart" style="min-height:18px"></p></div>
    <div style="position:relative;margin-top:10px"><video id="dv" playsinline controls hidden style="width:100%;border-radius:6px;background:#000;display:block"></video><canvas id="dov" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas></div>
    <details class="fdet" id="dtrd" style="margin-top:10px"><summary>말한 내용(받아쓰기) 넣기 — 언어적 지원 분석용</summary>
     <p class="note" style="margin-top:0">클로바노트·다글로 등에서 받은 받아쓰기 파일(.txt .srt .vtt)을 올리거나 붙여 넣으세요. 시각이 함께 있으면 몸짓과 맞춰 봅니다.</p>
     <label class="btn">받아쓰기 파일 고르기<input type="file" accept=".txt,.srt,.vtt,text/plain" id="dtrf" hidden></label><textarea id="dtr" style="min-height:120px;margin-top:8px" placeholder="00:12 자, 오늘은 자석에 붙는 물건을 찾아볼 거예요.&#10;00:20 민수야, 이 클립을 자석에 대 볼까?"></textarea><p class="note" id="dtrn"></p><div class="row" id="dsttw" hidden><button class="pri" id="dstt">말소리 받아쓰기(AI)</button><span class="sub" id="dsttm" style="margin:0"></span></div></details>
-   <div id="dmsg" class="sub" style="margin-top:8px"></div><div id="dprog" style="height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px" hidden><i id="dpb" style="display:block;height:100%;width:0;background:var(--board)"></i></div>
+   <div class="row" id="dpick" hidden style="margin-top:8px"><button class="pri" id="dpickgo">교사만 찍혔어요 · 바로 분석</button></div><div id="dmsg" class="sub" style="margin-top:8px"></div><div id="dprog" style="height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px" hidden><i id="dpb" style="display:block;height:100%;width:0;background:var(--board)"></i></div>
   </div><div class="panel"><h2 style="font-size:19px">분석 결과</h2><div id="dres"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div><div id="dtxt"></div>
    <div class="row"><button class="pri" id="dsup" hidden>언어적·신체적 지원 분석(AI)</button><button id="dai" hidden>10개 영역 AI 피드백</button></div><div id="dsupr"></div><div id="dair"></div></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">행동 분류 모델</h2><p class="sub">실연 영상의 자세로 교사 행동을 「학생 쪽 보며 설명 · 판서 · 등 돌림 · 매체·칠판 가리키기 · 순회·이동 · 몸짓·시범」으로 나눠 시간 비율과 흐름을 보여 줍니다. 어깨·팔·골반 위치와 움직임 속도로 판정하는 내장 모델이며, 0.5초마다 판정한 뒤 1초 단위로 정리합니다.</p><div id="dbeh"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">수업실연 평가에서 보는 것</h2><p class="sub" style="margin:0 0 8px">「평가 기준」 화면의 수업실연 평가표 10개 영역(영역마다 2·4·6·8·10점, 합계 100점)과 같습니다.</p><div class="scroll"><table><tr><th>순번</th><th>영역</th><th>확인할 것</th><th>이 화면에서 보는 근거</th></tr><tr><td style="text-align:center">1</td><td>도입·학습 목표</td><td>학습 목표 진술, 성취기준 재구성, 동기 유발</td><td>AI 피드백(실연 조건·장면 사진)</td></tr><tr><td style="text-align:center">2</td><td>전개: 활동 구성과 연계</td><td>활동마다 핵심 개념, 쉬운 것에서 어려운 것으로, 형성평가</td><td>시간대별 움직임 양(활동 전환 지점)</td></tr><tr><td style="text-align:center">3</td><td>정리·평가</td><td>구조화 정리, 차시 예고, 수준별 평가 실연</td><td>AI 피드백</td></tr><tr><td style="text-align:center">4</td><td>수업 자료·매체·보조공학</td><td>자료 선택과 투입 시기, 시각적 지원·보완대체의사소통·보조공학</td><td>손 제스처(매체 가리키기), 장면 사진</td></tr><tr><td style="text-align:center">5</td><td>발문·피드백</td><td>수준별 발문과 대기 시간, 가상 학생 지명, 강화·교정적 피드백</td><td>시선 분배(학생 자리 좌·중·우), 받아쓰기·3초 이상 쉼(대기 시간)</td></tr><tr><td style="text-align:center">6</td><td>의사소통(음성·신체 언어)</td><td>쉬운 어휘, 명료한 음성, 시선·자세·표정·동선</td><td>목소리 빠르기·크기·억양, 시선, 손짓(가리키기·손바닥·손가락), 몸짓(숙임·방향)</td></tr><tr><td style="text-align:center">7</td><td>수업 관리</td><td>매끄러운 전환, 제한 시간 안에 마침, 물리적 환경 조정</td><td>한자리 정지, 움직임 그래프</td></tr><tr><td style="text-align:center">8</td><td>개별화·교수적 수정·UDL</td><td>목표·자료·방법·평가 조정, 다양한 표상·표현·참여</td><td>AI 피드백(실연 조건)</td></tr><tr><td style="text-align:center">9</td><td>행동지원·안전·인력 협력</td><td>예방 → 대체행동 → 강화, 안전 수칙, 실무원 역할 지시</td><td>이동 범위(순회·개별 지원), 칠판 쪽으로 돌아선 시간</td></tr><tr><td style="text-align:center">10</td><td>조건 이행·수업 설명</td><td>조건을 장면으로 드러냄, 수업 의도 설명, 성찰 즉답</td><td>AI 피드백(입력한 조건과 대조)</td></tr></table></div><p class="note">지표 기준(이동 범위 25% 이상, 돌아선 시간 15% 이하 등)은 연습용 참고값입니다. 받아쓰기를 넣으면 5·6·8·9번 영역의 언어적 지원과 신체적 지원을 AI가 나눠 평가합니다. 지역마다 수업실연 시간과 성찰 즉답 문항이 다르니 「실전 모의고사」에서 지역 형식을 확인하세요.</p></div>`;
-  const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960,vx=null,dur0=0;
+  const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960,vx=null,dur0=0,sel=null,lsel=null;
   const msg=t=>{$('dmsg').textContent=t};
   /* ---------- 실연 조건: 사진·파일·직접 입력 ---------- */
   /* 조건 줄 고르기: 「수업실연 조건」 제목이 있으면 그 아래부터 다음 제목(제재·학생 특성·자료 등) 전까지, 없으면 「~하시오/~할 것」 줄 */
@@ -1387,15 +1396,21 @@ JSON만 답하세요: {"lines":[{"t":"00:03","text":"문장"}]}`;
     try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('load'))})}catch(err){msg('이 영상 형식을 열지 못했습니다. 아이폰 영상(.MOV)이면 사진 앱에서 「호환성 우선」으로 다시 저장하거나 mp4로 바꿔 올려 주세요.');return}
     let H;try{H=await getHol(msg)}catch(err){msg('분석 모델을 불러오지 못했습니다. 네트워크를 확인하고 다시 골라 주세요.');return}
     try{v.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
+    /* 교사 고르기: 학생·평가자가 함께 찍혔으면 교사를 눌러 그 사람만 따라가게 함 */
+    sel=null;try{v.currentTime=Math.min(3,(v.duration||6)/2);await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000)})}catch(e){}
+    {const ov=$('dov');ov.style.pointerEvents='auto';ov.style.cursor='crosshair';$('dpick').hidden=false;
+      msg('학생이나 평가자도 함께 찍혔다면 영상 속 교사를 한 번 눌러 주세요. 그 사람만 따라가며 분석합니다. 교사만 찍혔으면 아래 단추를 누르세요.');
+      await new Promise(ok=>{ov.onclick=ev=>{const b=vbox(v),r=ov.getBoundingClientRect();if(b){const x=(ev.clientX-r.left-b.x)/b.w,y=(ev.clientY-r.top-b.y)/b.h;if(x>=0&&x<=1&&y>=0&&y<=1){sel={x,y,w:0.6,h:0.9};const c=ov.getContext('2d');ov.width=ov.clientWidth;ov.height=ov.clientHeight;c.strokeStyle='#FFE45C';c.lineWidth=3;c.beginPath();c.arc(ev.clientX-r.left,ev.clientY-r.top,18,0,7);c.stroke()}}ok()};$('dpickgo').onclick=()=>{sel=null;ok()}});
+      ov.onclick=null;ov.style.pointerEvents='none';ov.style.cursor='';$('dpick').hidden=true}
     msg('목소리를 읽는 중…');voice=await decodeVoice(f);
     const dur=v.duration;step=+$('dstep').value;const maxSec=Math.min(dur,1800);const W=v.videoWidth,Hh=v.videoHeight;vidW=W||960;
     const cv=document.createElement('canvas');const w=Math.min(480,W||480);cv.width=w;cv.height=Math.round(w*(Hh||270)/(W||480));const ctx=cv.getContext('2d');
     const total=Math.floor(maxSec/step);const shotAt=new Set([0.08,0.25,0.42,0.58,0.75,0.92].map(r=>Math.floor(total*r)));$('dprog').hidden=false;const t0=performance.now();
-    for(let k=0;k<total;k++){v.currentTime=k*step;await new Promise(ok=>{v.onseeked=ok});const F=await holOnce(H,v);F.t=k*step;frames.push(F);
+    for(let k=0;k<total;k++){v.currentTime=k*step;await new Promise(ok=>{v.onseeked=ok});const F=await holAt(H,v,sel);F.t=k*step;frames.push(F);
       if(k%8===0)drawF($('dov'),F,vbox(v));
       if(shotAt.has(k)){ctx.drawImage(v,0,0,cv.width,cv.height);const b=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.72));shots.push({t:k*step,b})}
       if(k%4===0){const el=(performance.now()-t0)/1000,left=el/(k+1)*(total-k-1);$('dpb').style.width=Math.round(k/total*100)+'%';msg(`분석 중 ${Math.round(k/total*100)}% · 남은 시간 약 ${fmt(Math.round(left))}`)}}
-    $('dpb').style.width='100%';v.currentTime=0;finish(maxSec,Hh/W,(dur>1800?'앞 30분만 분석했습니다. ':'분석을 마쳤습니다. ')+'재생하면 관절·손가락 표시가 겹쳐 보입니다.')};
+    $('dpb').style.width='100%';v.currentTime=0;finish(maxSec,Hh/W,(dur>1800?'앞 30분만 분석했습니다. ':'분석을 마쳤습니다. ')+(sel?'누른 교사를 따라가며 분석했습니다. ':'')+'재생하면 관절·손가락 표시가 겹쳐 보입니다. 표시가 교사가 아닌 사람에게 붙어 있으면 영상을 다시 골라 교사를 눌러 주세요.')};
   $('dvf').onchange=run;$('dvc').onchange=run;$('dv').ontimeupdate=overlay;$('dv').onseeked=overlay;
   /* 카메라로 바로 분석: 영상·소리는 저장하지 않고 관절 좌표와 소리 특징만 남김 */
   let stream=null,live=false,rec=false,t0=0,lastShot=-1e9,shotGap=10,limit=900,timerH=null,shotAll=[],aCtx=null,aProc=null,aBuf=[],aLen=0,dictOn=false;const lcv=document.createElement('canvas');
@@ -1409,7 +1424,7 @@ JSON만 답하세요: {"lines":[{"t":"00:03","text":"문장"}]}`;
       src.connect(aProc);aProc.connect(g);g.connect(aCtx.destination)}catch(e){aCtx=null}};
   let H=null;
   const tick=async()=>{if(!live)return;const st=performance.now();const v=$('dlv');
-    if(v&&v.videoWidth&&!document.hidden&&H){const F=await holOnce(H,v);if(!live)return;drawF($('dlov'),F);
+    if(v&&v.videoWidth&&!document.hidden&&H){const F=await holAt(H,v,lsel);if(!live)return;drawF($('dlov'),F);
       const ok=F.p&&[11,12].every(i=>F.p[i][3]>0.5),full=ok&&[0,23,24].every(i=>F.p[i][3]>0.5);
       $('dlframe').textContent=ok?(full?'교사가 잘 잡혔습니다.':'머리부터 무릎까지 들어오면 더 정확합니다.')+(F.l||F.r?' 손가락도 잡힙니다.':'')+(rec?'':' 「실연 시작」을 누르세요.'):'교사가 보이지 않습니다. 휴대폰 위치를 옮겨 주세요.';
       if(ok&&!rec)$('dlgo').disabled=false;
@@ -1436,8 +1451,10 @@ JSON만 답하세요: {"lines":[{"t":"00:03","text":"문장"}]}`;
     if(tr.length){$('dtr').value=tr.map(u=>fmt(Math.round(u.t))+' '+u.text).join('\n');$('dtrn').textContent=`받아쓴 문장 ${tr.length}개`}else vx=vx||null;
     finish(dur,ar,`실연 ${fmt(Math.round(dur))}를 분석했습니다. 영상과 소리는 저장하지 않았습니다.`)};
   $('dcam').onclick=()=>{if(!camOK){$('dvcl').hidden=false;msg('이 브라우저는 화면 안 카메라를 지원하지 않습니다. 「카메라 켜고 실연 찍기」를 써 주세요.');return}
-    $('dlive').hidden=false;$('dv').hidden=true;frames=[];shots=[];R=null;vx=null;$('dtxt').innerHTML='';$('dsttw').hidden=true;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';$('dres').innerHTML='<p class="sub" style="margin:0">실연을 마치면 여기에 결과가 나옵니다.</p>';openCam()};
+    $('dlive').hidden=false;$('dv').hidden=true;frames=[];shots=[];R=null;vx=null;lsel=null;$('dtxt').innerHTML='';$('dsttw').hidden=true;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';$('dres').innerHTML='<p class="sub" style="margin:0">실연을 마치면 여기에 결과가 나옵니다.</p>';openCam()};
   $('dlface').onchange=()=>{if(!rec&&live)openCam()};
+  $('dlv').onclick=ev=>{const v=$('dlv');const r=v.getBoundingClientRect();if(!v.videoWidth)return;const vr=v.videoWidth/v.videoHeight,er=r.width/r.height;let b;if(er>vr){const w=r.height*vr;b={x:(r.width-w)/2,y:0,w,h:r.height}}else{const h=r.width/vr;b={x:0,y:(r.height-h)/2,w:r.width,h}}
+    let x=(ev.clientX-r.left-b.x)/b.w;const y=(ev.clientY-r.top-b.y)/b.h;if($('dlface').value==='user')x=1-x;if(x<0||x>1||y<0||y>1)return;lsel={x,y,w:0.6,h:0.9};$('dlframe').textContent='누른 사람을 교사로 따라갑니다. 다시 누르면 바꿀 수 있습니다.'};
   $('dlgo').onclick=()=>{if(!live)return;
     /* 받아쓰기는 누른 순간 바로 시작해야 함 */
     tr=[];if(S.dict&&$('dldict').checked){try{const p=S.dict.start({language:'ko'});dictOn=true;S.dictHandlers={partial:t=>{$('dlpart').textContent=t},final:t=>{if(rec)tr.push({t:Math.round((performance.now()-t0)/100)/10,text:t});$('dlpart').textContent=''},state:()=>{}};p.catch(()=>{dictOn=false;$('dlpart').textContent='받아쓰기를 시작하지 못해 목소리 특징만 분석합니다.'})}catch(e){dictOn=false}}
