@@ -7,6 +7,6 @@ await p.route(/functions\/v1\/mj-ai/,r=>{const j=JSON.parse(r.request().postData
 await p.route(/jsdelivr|googleapis|gstatic/,r=>r.abort());
 await p.goto('http://localhost:8766/imyong2-practice/');await p.waitForTimeout(1000);await p.fill('#psid','ZZ90001');await p.fill('#ppin','1234');await p.click('#plf button');await p.waitForTimeout(800);
 await p.evaluate(()=>location.hash='#demo');await p.waitForTimeout(800);
-for(const f of ['cond/cond.docx','cond/form.hwp','cond/photo.jpg']){await p.setInputFiles(f.endsWith('.jpg')?'#dqc':'#dqf',SP+f);await p.waitForTimeout(2500);console.log(f,'->',await p.textContent('#dqm'))}
+await p.selectOption('#dqp','k25');await p.waitForTimeout(300);console.log('PRESET',await p.textContent('#dqlist'));await p.fill('#dq','');await p.selectOption('#dqp','s27');console.log('PRESET2',(await p.textContent('#dqlist')).slice(0,80));await p.fill('#dq','');for(const f of ['cond/cond.docx','cond/form.hwp','cond/photo.jpg']){await p.setInputFiles(f.endsWith('.jpg')?'#dqc':'#dqf',SP+f);await p.waitForTimeout(2500);console.log(f,'->',await p.textContent('#dqm'))}
 console.log('DQ:',(await p.inputValue('#dq')).replace(/\n/g,' | ').slice(0,400));console.log('LIST:',await p.textContent('#dqlist'));console.log('ai',JSON.stringify(ai),'errs',errs);
 await p.evaluate(()=>document.getElementById('dq').scrollIntoView());await p.screenshot({path:SP+'cond/cond_ui.png'});await b.close()})();
