@@ -496,7 +496,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1213-14';
+const APP_VER='판 1213-15';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -915,6 +915,14 @@ function framesFeat(fr,ar,PW){PW=PW||960;
       const ey=(f[2][1]+f[5][1])/2,fh=Math.abs(f[10][1]-f[9][1])||1e-3;o.pitch=(f[0][1]-ey)/fh}
     else if(v(0)>0.5&&!o.turned){o.yaw=(p[0][0]-sm[0])/Math.max(0.02,Math.abs(ls[0]-rs[0]))*0.5}
     o.face=!!f;
+    /* 표정: 얼굴이 정면 가까이(고개를 크게 돌리지 않음)일 때만, 얼굴 폭으로 나눈 비율로 잼 */
+    if(f&&f.length>22&&!o.turned&&!o.side){const fw=Math.abs(f[12][0]-f[11][0]);if(fw>0.008&&Math.abs(o.yaw||0)<0.35){const d=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*ar);
+      o.ex={mw:d(f[6],f[7])/fw, /* 입꼬리 사이 너비 */
+        cl:((f[15][1]+f[16][1])/2-(f[6][1]+f[7][1])/2)*ar/fw, /* 입꼬리가 입술 가운데보다 올라간 정도(+면 올라감) */
+        mo:d(f[15],f[16])/fw, /* 입 벌림 */
+        bh:((f[19][1]-f[17][1])+(f[21][1]-f[18][1]))/2*ar/fw, /* 눈썹 높이 */
+        eo:(d(f[19],f[20])+d(f[21],f[22]))/2/fw, /* 눈 뜬 정도 */
+        px:fw*PW}}}
     /* 팔·손 높이 */
     const wl=p[15],wr=p[16];o.wl=v(15)>0.4?wl:null;o.wr=v(16)>0.4?wr:null;
     const hy=hipOk?hm[1]:sm[1]+0.25;o.hipY=hy;o.shY=sm[1];
@@ -1006,6 +1014,16 @@ function analyze(fr,ar,step,audio,PW){
   events(i=>lowReach(i),2).forEach(e=>{const i=F.findIndex(o=>o.t===e.t);const o=F[i];const two=o&&o.wl&&o.wr&&o.handsTog;
     sup.push({t:e.t,len:e.len,kind:'신체',level:two||e.len>=5?6:5,what:two||e.len>=5?'두 손·오래 아래로 뻗어 이끔(전체 신체 촉진 추정)':'한 손을 아래로 뻗어 짧게 이끔(부분 신체 촉진 추정)'})});
   sup.sort((a,b)=>a.t-b.t);R.support=sup.slice(0,80);
+  /* ---------- 얼굴 표정 ---------- */
+  {const E=F.filter(o=>o.ok&&o.ex);if(E.length>=6){const g=k=>E.map(o=>o.ex[k]);const bmw=med(g('mw')),bcl=med(g('cl')),bbh=med(g('bh'));
+    const sm=F.map(o=>!!(o.ok&&o.ex&&((o.ex.mw>=Math.max(0.42,bmw*1.05)&&o.ex.cl>bcl+0.004)||o.ex.cl>=0.02||(o.ex.mw>=0.46&&o.ex.cl>=0))));
+    const sdv=a=>{const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))))};
+    const mvBrow=sdv(g('bh'))/Math.max(0.01,bbh),mvMouth=sdv(g('mw'))/Math.max(0.01,bmw);
+    const px=med(g('px'));
+    R.expr={seen:Math.round(E.length/Math.max(1,n)*100),smile:Math.round(sm.filter(Boolean).length/Math.max(1,E.length)*100),smileEv:events(i=>sm[i],1).length,
+      move:Math.round((mvBrow+mvMouth)*100),open:Math.round(E.filter(o=>o.ex.mo>0.07).length/E.length*100),
+      flat:events(i=>{const o=F[i];return !!(o&&o.ok&&o.ex&&!sm[i]&&o.ex.mo<0.04)},20).length,px:Math.round(px),small:px<70}}
+   else R.expr={seen:Math.round(E.length/Math.max(1,n)*100),none:true}}
   /* ---------- 음성 ---------- */
   if(audio)R.voice=audio;
   /* ---------- 시간 축 ---------- */
@@ -1052,6 +1070,7 @@ function grade(R){
   g.gaze=R.gaze?Math.round(((L(R.gaze.students,80,65,50)||1)+(L(R.gaze.spread,75,55,35)||1)+(Li(R.gaze.back,8,15,25)||1))/3):null;
   g.hand=R.hand?Math.round(((L(R.hand.use,30,18,8)||1)+(L(R.hand.pointEv,6,3,1)||1)+(Li(R.hand.touch+R.hand.hide,5,12,25)||1))/3):null;
   g.body=R.body?Math.round(((L(R.body.front,70,55,40)||1)+(L(R.body.bendEv,3,1,1)||1)+(Li(R.body.tilt,6,10,15)||1))/3):null;
+  if(R.expr&&!R.expr.none)g.face=Math.round(((L(R.expr.smile,20,10,4)||1)+(L(R.expr.move,30,18,10)||1)+(Li(R.expr.flat,0,1,3)||1))/3);
   if(R.voice){const v=R.voice;g.voice=Math.round(((v.rate==null?2:v.rate>=3.5&&v.rate<=5.5?4:v.rate>=3&&v.rate<=6.2?3:2)+(L(v.pause3pm,1.5,0.8,0.3)||1)+(v.pitchVar==null?2:L(v.pitchVar,3,2,1.2))+(L(v.loudVar,6,4.5,3)||1))/4)}
   return g;
 }
@@ -1071,7 +1090,7 @@ async function getHol(msg){
       await h.initialize();HOL=h;return h}catch(e){err=e;delete window.Holistic}}
   throw err||new Error('holistic');
 }
-const FK=[1,4,33,133,362,263,61,291,199,10,152,234,454,468,473];
+const FK=[1,4,33,133,362,263,61,291,199,10,152,234,454,468,473,13,14,105,334,159,145,386,374]; /* 15~22: 입술 안쪽 위·아래, 눈썹 왼·오, 눈꺼풀(왼 위·아래, 오 위·아래) — 표정 분석용 */
 const r4=v=>Math.round(v*1e4)/1e4;
 function holOnce(h,img){return new Promise(ok=>{h.onResults(r=>{const P=a=>a?a.map(q=>[r4(q.x),r4(q.y),r4(q.z||0),Math.round((q.visibility??1)*100)/100]):null;
   ok({p:P(r.poseLandmarks),f:r.faceLandmarks?FK.map(i=>{const q=r.faceLandmarks[i];return q?[r4(q.x),r4(q.y),r4(q.z||0)]:[0,0,0]}):null,l:P(r.leftHandLandmarks),r:P(r.rightHandLandmarks)})});
@@ -1085,6 +1104,47 @@ function parseTr(src){const out=[];const ts=s=>{const m=s.match(/(?:(\d+):)?(\d{
     const inl=ln.match(/^\[?((?:\d+:)?\d{1,2}:\d{2})\]?\s+(.+)$/);if(inl){out.push({t:ts(inl[1]),text:inl[2]});continue}
     out.push({t:cur,text:ln})}
   return out.filter(u=>u.text&&u.text.length>0).slice(0,600)}
+/* 말 내용 분석(받아쓰기 글로 계산, AI 없이): 면접 연습의 「텍스트 분석」을 수업실연에 맞게 바꾼 것 */
+function txtAna(tr,dur){
+  const U=(tr||[]).filter(u=>u&&u.text&&u.text.replace(/\s/g,'').length>=2);if(!U.length)return null;
+  const isQ=t=>/\?\s*$/.test(t)||/(까요|나요|가요|니|래|을까|ㄹ까|볼까|할까|어때|어때요|뭐야|뭘까|있어|있나|알아|맞아|그렇지)\s*[.!]?\s*$/.test(t);
+  const isOpen=t=>/(왜|어떻게|무엇|뭐가|뭘|어떤|어디|누가|언제|생각|느낌|이유|방법)/.test(t);
+  const isPraise=t=>/(잘했|잘 했|잘하|좋아요|좋았|좋아|훌륭|멋지|멋있|최고|대단|맞았|맞아요|정답|칭찬|박수|짝짝|고마워|고맙)/.test(t);
+  const isDir=t=>!isQ(t)&&/(해\s?보세요|해\s?봐요|해\s?봐|하세요|해\s?주세요|봐요|보세요|놓으세요|드세요|잡으세요|붙여\s?봐|대\s?봐|하자|해요\.?$)/.test(t);
+  const isPhys=t=>/(손\s?(을|잡|위)|같이\s?(해|잡|대|들)|도와줄게|도와\s?줄게|선생님이\s?(잡|들어|도와|해\s?줄)|팔을|손목)/.test(t);
+  const isModel=t=>/(선생님이\s?먼저|보여\s?줄게|잘\s?보세요|이렇게\s?(하|해)|따라\s?해)/.test(t);
+  const name=t=>(t.match(/([가-힣]{1,3})(야|아)[,\s!?]/)||[])[1]||null;
+  const q=U.filter(u=>isQ(u.text)),pr=U.filter(u=>isPraise(u.text));
+  const spec=pr.filter(u=>u.text.replace(/\s/g,'').length>=10&&/(구나|해서|하게|를|을|까지|만에|스스로|혼자)/.test(u.text));
+  const names=[...new Set(U.map(u=>name(u.text)).filter(Boolean).filter(n=>!/^(자|그|이|저|좋|맞|우|와|아|야)$/.test(n)))];
+  const filler=U.reduce((a,u)=>a+((' '+u.text+' ').match(/\s(음+|어+|그+|저+|뭐|약간|좀|이제|그냥)(?=[\s,.])/g)||[]).length,0);
+  const terms=[...new Set(TERMS.filter(w=>U.some(u=>u.text.includes(w))))];
+  /* 발문 뒤 기다림: 다음 말까지 걸린 시간에서 말한 길이(1초에 4.5글자 가정)를 뺀 값 */
+  let wait=null,waitN=0;const timed=U.filter(u=>u.t!=null);
+  if(timed.length>=3){const W=[];U.forEach((u,i)=>{if(!isQ(u.text)||u.t==null)return;const nx=U.slice(i+1).find(v=>v.t!=null);if(!nx)return;const gap=nx.t-u.t-u.text.replace(/\s/g,'').length/4.5;W.push(gap)});
+    if(W.length){waitN=W.filter(g=>g>=3).length;wait=Math.round(waitN/W.length*100)}}
+  const chars=U.reduce((a,u)=>a+u.text.replace(/\s/g,'').length,0);
+  return {n:U.length,q:q.length,open:q.filter(u=>isOpen(u.text)).length,praise:pr.length,spec:spec.length,dir:U.filter(u=>isDir(u.text)).length,
+    phys:U.filter(u=>isPhys(u.text)).length,model:U.filter(u=>isModel(u.text)).length,names,filler,terms,wait,waitN,qN:q.length,
+    cpm:dur?Math.round(chars/(dur/60)):null,avg:Math.round(chars/U.length),timed:timed.length>=3}}
+function txtHTML(a){if(!a)return '';
+  const row=(ok,lab,val,tip)=>`<tr><td>${ok===null?'·':ok?'○':'△'}</td><th style="min-width:6.5em;width:32%">${lab}</th><td>${val}${tip?`<div class="sub" style="margin:2px 0 0;font-size:13px">${tip}</div>`:''}</td></tr>`;
+  return `<h3 style="margin:16px 0 4px;font-size:17px">말 내용(받아쓰기 기준)</h3><p class="note" style="margin:0 0 6px">면접 연습의 「텍스트 분석」처럼 받아쓴 글로 바로 계산한 값입니다(AI 없이). 받아쓰기가 틀리면 값도 달라집니다.</p><div class="scroll"><table>
+   ${row(a.q>=3,'발문',`${a.q}번 · 개방형(왜·어떻게·무엇) ${a.open}번 · 폐쇄형 ${a.q-a.open}번`,a.q<3?'학생에게 묻는 말이 적습니다. 확인 발문과 사고를 여는 발문을 넣으세요':a.open===0?'개방형 발문이 없습니다':'')}
+   ${row(a.wait==null?null:a.wait>=40,'발문 뒤 기다림',a.wait==null?'시각이 없어 계산 못 함':`3초 이상 기다린 발문 ${a.waitN}번(${a.wait}%)`,a.wait!=null&&a.wait<40?'발문 뒤 3~5초 기다려 학생이 반응할 시간을 주세요':'')}
+   ${row(a.praise>=2,'칭찬·강화',`${a.praise}번 · 구체적 칭찬 ${a.spec}번`,a.praise&&a.spec===0?'「잘했어」에 그치지 말고 무엇을 잘했는지 말해 주세요(행동 구체적 칭찬)':a.praise<2?'칭찬·격려가 적습니다':'')}
+   ${row(a.dir>=1,'직접 언어 지시',`${a.dir}번`,'')}
+   ${row(null,'시범·신체 지원을 알리는 말',`시범 ${a.model}번 · 신체 지원 ${a.phys}번`,'「선생님이 먼저 해 볼게」, 「손을 같이 잡고 해 보자」처럼 말로도 지원 단계를 드러내면 평가자가 알아보기 쉽습니다')}
+   ${row(a.names.length>=1,'학생 이름 부르기',a.names.length?`${a.names.length}명 · ${a.names.slice(0,6).map(esc).join(', ')}`:'없음',a.names.length?'':'가상 학생의 이름을 불러 개별 지원 대상을 분명히 하세요')}
+   ${row(a.terms.length>=1,'특수교육 용어',`${a.terms.length}개${a.terms.length?' · '+a.terms.slice(0,6).map(esc).join(', '):''}`,'')}
+   ${row(a.filler<=3,'군더더기 말',`${a.filler}회 (음·어·그냥·좀 등)`,'')}
+   ${row(null,'말한 양',`${a.n}문장 · 문장당 평균 ${a.avg}자${a.cpm?` · 1분에 ${a.cpm}자`:''}`,a.avg>45?'문장이 깁니다. 학생에게는 짧고 쉬운 문장으로 말하세요':'')}
+  </table></div>`}
+/* 소리(8kHz 단일 채널)를 WAV로: AI 받아쓰기용 */
+function wav16(x,sr){const b=new ArrayBuffer(44+x.length*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+x.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,x.length*2,true);
+  let pk=0;for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));const gn=pk>0.01?Math.min(8,0.9/pk):1;
+  for(let i=0;i<x.length;i++){const q=Math.max(-1,Math.min(1,x[i]*gn));v.setInt16(44+i*2,q<0?q*0x8000:q*0x7fff,true)}return new Blob([b],{type:'audio/wav'})}
 const GR=['','미흡','보완','적절','우수'];
 const GZN={L:'화면 왼쪽 학생석',c:'가운데 학생석',R:'화면 오른쪽 학생석',down:'아래(자료·교재)',away:'옆으로 크게 돌림(자료·화면)',back:'등 돌림(칠판·화면)'};
 const LVN={1:'간접 언어',2:'직접 언어',3:'몸짓',4:'시범',5:'부분 신체',6:'전체 신체'};
@@ -1135,6 +1195,10 @@ function demo2HTML(R,G){
   <h3 style="margin:16px 0 4px;font-size:17px">몸짓${g('body')}</h3>
   <div class="scroll"><table>${tr('몸 방향',`정면 ${B.front}% · 옆 ${B.side}% · 등 ${B.back}%`,'')}${tr('몸 숙임·무릎 굽힘',`숙임 ${B.bend}% · 무릎 굽힘 ${B.crouch}% · ${B.bendEv}번`,B.bendEv<1?'개별 지원 장면에서 학생 눈높이로 몸을 낮추세요':'학생 눈높이에 맞춘 장면')}
    ${tr('어깨 기울기',`평균 ${B.tilt}도`,B.tilt>8?'한쪽으로 기대 선 자세가 잦습니다':'')}</table></div>
+  <h3 style="margin:16px 0 4px;font-size:17px">얼굴 표정${g('face')}</h3>
+  ${R.expr&&!R.expr.none?`${R.expr.small?`<p class="note" style="margin:0 0 6px">얼굴이 작게 찍혀(얼굴 폭 약 ${R.expr.px}화소) 표정 수치는 거칠게 잰 값입니다. 표정을 제대로 보려면 교사 얼굴이 더 크게 들어오도록 가까이에서 한 번 더 찍어 보세요.</p>`:''}<div class="scroll"><table>${tr('표정을 잰 장면',`${R.expr.seen}% (학생 쪽을 보고 얼굴이 잡힌 장면)`,'')}${tr('미소 보인 장면(추정)',`${R.expr.smile}% · ${R.expr.smileEv}번`,R.expr.smile<10?'칭찬·격려할 때 웃는 얼굴이 거의 보이지 않습니다. 특수교육대상 학생에게는 표정이 정서적 지원이자 강화입니다':'')}
+   ${tr('표정 움직임',`${R.expr.move}점(눈썹·입 모양 변화)`,R.expr.move<18?'표정이 굳어 있습니다. 놀람·기대·칭찬을 얼굴로도 크게 보여 주세요':'')}${tr('입 모양(말할 때 입 벌림)',`${R.expr.open}%`,R.expr.open<20?'입을 작게 벌려 말합니다. 또박또박 입 모양을 보여 주면 청각·언어 지원이 됩니다':'')}
+   ${tr('20초 넘게 굳은 표정',`${R.expr.flat}번`,'')}</table></div>`:`<p class="note">${R.expr&&R.expr.seen?'학생 쪽을 보며 얼굴이 잡힌 장면이 적어':'얼굴이 잡히지 않아'} 표정을 재지 못했습니다. 교사 얼굴이 보이도록 찍어 주세요.</p>`}
   <h3 style="margin:16px 0 4px;font-size:17px">목소리(언어적 표현)${g('voice')}</h3>
   ${V?`<div class="scroll"><table>${tr('말한 시간',`${V.speak}% · 말 덩어리 ${V.utt}개(평균 ${V.meanUtt}초)`,V.speak>85?'쉬지 않고 계속 말합니다. 발문 뒤에는 기다리세요':'')}${tr('말 빠르기(추정)',V.rate!=null?`1초에 약 ${V.rate}음절`:'계산 못 함',V.rate>5.8?'빠릅니다. 특수교육대상 학생에게는 천천히 또박또박':V.rate!=null&&V.rate<3.2?'느리거나 끊김이 많습니다':'')}
    ${tr('3초 이상 쉼(대기 시간 후보)',`${V.pause3}번 · 1분에 ${V.pause3pm}번 · 가장 길게 ${V.longPause}초`,V.pause3pm<0.5?'발문 뒤 3~5초 기다리는 장면이 거의 없습니다':'')}${tr('목소리 크기 변화',`${V.loudVar}dB`,V.loudVar<4?'크기가 단조롭습니다. 핵심어를 힘주어 말하세요':'')}
@@ -1160,13 +1224,13 @@ function demoView(main){
    <div style="position:relative;margin-top:10px"><video id="dv" playsinline controls hidden style="width:100%;border-radius:6px;background:#000;display:block"></video><canvas id="dov" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></canvas></div>
    <details class="fdet" id="dtrd" style="margin-top:10px"><summary>말한 내용(받아쓰기) 넣기 — 언어적 지원 분석용</summary>
     <p class="note" style="margin-top:0">클로바노트·다글로 등에서 받은 받아쓰기 파일(.txt .srt .vtt)을 올리거나 붙여 넣으세요. 시각이 함께 있으면 몸짓과 맞춰 봅니다.</p>
-    <label class="btn">받아쓰기 파일 고르기<input type="file" accept=".txt,.srt,.vtt,text/plain" id="dtrf" hidden></label><textarea id="dtr" style="min-height:120px;margin-top:8px" placeholder="00:12 자, 오늘은 자석에 붙는 물건을 찾아볼 거예요.&#10;00:20 민수야, 이 클립을 자석에 대 볼까?"></textarea><p class="note" id="dtrn"></p></details>
+    <label class="btn">받아쓰기 파일 고르기<input type="file" accept=".txt,.srt,.vtt,text/plain" id="dtrf" hidden></label><textarea id="dtr" style="min-height:120px;margin-top:8px" placeholder="00:12 자, 오늘은 자석에 붙는 물건을 찾아볼 거예요.&#10;00:20 민수야, 이 클립을 자석에 대 볼까?"></textarea><p class="note" id="dtrn"></p><div class="row" id="dsttw" hidden><button class="pri" id="dstt">말소리 받아쓰기(AI)</button><span class="sub" id="dsttm" style="margin:0"></span></div></details>
    <div id="dmsg" class="sub" style="margin-top:8px"></div><div id="dprog" style="height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px" hidden><i id="dpb" style="display:block;height:100%;width:0;background:var(--board)"></i></div>
-  </div><div class="panel"><h2 style="font-size:19px">분석 결과</h2><div id="dres"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div>
+  </div><div class="panel"><h2 style="font-size:19px">분석 결과</h2><div id="dres"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div><div id="dtxt"></div>
    <div class="row"><button class="pri" id="dsup" hidden>언어적·신체적 지원 분석(AI)</button><button id="dai" hidden>10개 영역 AI 피드백</button></div><div id="dsupr"></div><div id="dair"></div></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">행동 분류 모델</h2><p class="sub">실연 영상의 자세로 교사 행동을 「학생 쪽 보며 설명 · 판서 · 등 돌림 · 매체·칠판 가리키기 · 순회·이동 · 몸짓·시범」으로 나눠 시간 비율과 흐름을 보여 줍니다. 어깨·팔·골반 위치와 움직임 속도로 판정하는 내장 모델이며, 0.5초마다 판정한 뒤 1초 단위로 정리합니다.</p><div id="dbeh"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">수업실연 평가에서 보는 것</h2><p class="sub" style="margin:0 0 8px">「평가 기준」 화면의 수업실연 평가표 10개 영역(영역마다 2·4·6·8·10점, 합계 100점)과 같습니다.</p><div class="scroll"><table><tr><th>순번</th><th>영역</th><th>확인할 것</th><th>이 화면에서 보는 근거</th></tr><tr><td style="text-align:center">1</td><td>도입·학습 목표</td><td>학습 목표 진술, 성취기준 재구성, 동기 유발</td><td>AI 피드백(실연 조건·장면 사진)</td></tr><tr><td style="text-align:center">2</td><td>전개: 활동 구성과 연계</td><td>활동마다 핵심 개념, 쉬운 것에서 어려운 것으로, 형성평가</td><td>시간대별 움직임 양(활동 전환 지점)</td></tr><tr><td style="text-align:center">3</td><td>정리·평가</td><td>구조화 정리, 차시 예고, 수준별 평가 실연</td><td>AI 피드백</td></tr><tr><td style="text-align:center">4</td><td>수업 자료·매체·보조공학</td><td>자료 선택과 투입 시기, 시각적 지원·보완대체의사소통·보조공학</td><td>손 제스처(매체 가리키기), 장면 사진</td></tr><tr><td style="text-align:center">5</td><td>발문·피드백</td><td>수준별 발문과 대기 시간, 가상 학생 지명, 강화·교정적 피드백</td><td>시선 분배(학생 자리 좌·중·우), 받아쓰기·3초 이상 쉼(대기 시간)</td></tr><tr><td style="text-align:center">6</td><td>의사소통(음성·신체 언어)</td><td>쉬운 어휘, 명료한 음성, 시선·자세·표정·동선</td><td>목소리 빠르기·크기·억양, 시선, 손짓(가리키기·손바닥·손가락), 몸짓(숙임·방향)</td></tr><tr><td style="text-align:center">7</td><td>수업 관리</td><td>매끄러운 전환, 제한 시간 안에 마침, 물리적 환경 조정</td><td>한자리 정지, 움직임 그래프</td></tr><tr><td style="text-align:center">8</td><td>개별화·교수적 수정·UDL</td><td>목표·자료·방법·평가 조정, 다양한 표상·표현·참여</td><td>AI 피드백(실연 조건)</td></tr><tr><td style="text-align:center">9</td><td>행동지원·안전·인력 협력</td><td>예방 → 대체행동 → 강화, 안전 수칙, 실무원 역할 지시</td><td>이동 범위(순회·개별 지원), 칠판 쪽으로 돌아선 시간</td></tr><tr><td style="text-align:center">10</td><td>조건 이행·수업 설명</td><td>조건을 장면으로 드러냄, 수업 의도 설명, 성찰 즉답</td><td>AI 피드백(입력한 조건과 대조)</td></tr></table></div><p class="note">지표 기준(이동 범위 25% 이상, 돌아선 시간 15% 이하 등)은 연습용 참고값입니다. 받아쓰기를 넣으면 5·6·8·9번 영역의 언어적 지원과 신체적 지원을 AI가 나눠 평가합니다. 지역마다 수업실연 시간과 성찰 즉답 문항이 다르니 「실전 모의고사」에서 지역 형식을 확인하세요.</p></div>`;
-  const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960;
+  const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960,vx=null,dur0=0;
   const msg=t=>{$('dmsg').textContent=t};
   /* 이 화면 안에서 카메라를 쓸 수 있는지(Claude 페이지는 보통 막혀 있음): 안 되면 휴대폰 카메라 앱을 바로 여는 단추만 보임 */
   const camIn=(()=>{try{const fp=document.permissionsPolicy||document.featurePolicy;return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&(!fp||!fp.allowsFeature||fp.allowsFeature('camera'))}catch(e){return false}})();
@@ -1186,19 +1250,35 @@ function demoView(main){
     if(F.f){ctx.fillStyle='#FF8A7A';const q=P(F.f[0]);ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill()}};
   const vbox=v=>{const r=v.getBoundingClientRect(),vr=v.videoWidth/v.videoHeight,er=r.width/r.height;if(!vr)return null;if(er>vr){const w=r.height*vr;return {x:(r.width-w)/2,y:0,w,h:r.height}}const h=r.width/vr;return {x:0,y:(r.height-h)/2,w:r.width,h}};
   const overlay=()=>{const v=$('dv');if(!frames.length)return;const k=Math.min(frames.length-1,Math.round(v.currentTime/step));drawF($('dov'),frames[k],vbox(v))};
-  const setTr=t=>{tr=parseTr(t);$('dtrn').textContent=tr.length?`문장 ${tr.length}개${tr.some(u=>u.t!=null)?' · 시각 있음':' · 시각 없음(몸짓과 시간 맞춤은 못 함)'}`:''};
+  const showTxt=()=>{const a=txtAna(tr,dur0);$('dtxt').innerHTML=a?txtHTML(a):'';if(R)R.talk=a?{q:a.q,open:a.open,praise:a.praise,spec:a.spec,dir:a.dir,model:a.model,phys:a.phys,names:a.names.length,filler:a.filler,terms:a.terms.length,wait:a.wait,cpm:a.cpm}:null};
+  const setTr=t=>{tr=parseTr(t);$('dtrn').textContent=tr.length?`문장 ${tr.length}개${tr.some(u=>u.t!=null)?' · 시각 있음':' · 시각 없음(몸짓과 시간 맞춤은 못 함)'}`:'';showTxt()};
+  /* 찍은 영상·실시간 촬영의 소리를 AI(구글 Gemini)에 보내 받아쓰기: 약 5분마다 AI 1회 */
+  const sttReady=()=>{const ok=!!(vx&&vx.length>8000*3&&S.sample&&PUB());$('dsttw').hidden=!ok;if(ok){$('dtrd').open=true;const n=Math.ceil(vx.length/(8000*270));$('dsttm').textContent=`소리 ${fmt(Math.round(vx.length/8000))} · AI ${n}회 사용`}};
+  $('dstt').onclick=async()=>{if(!vx)return;const b=$('dstt');b.disabled=true;const SEG=8000*90,PER=3;const parts=[];for(let o=0;o<vx.length;o+=SEG)parts.push([o,vx.subarray(o,Math.min(vx.length,o+SEG))]);
+    const out=[];let fail=null;
+    for(let k=0;k<parts.length;k+=PER){const grp=parts.slice(k,k+PER);const off=grp[0][0]/8000;$('dsttm').textContent=`받아쓰는 중 ${fmt(Math.round(off))}부터… (${Math.floor(k/PER)+1}/${Math.ceil(parts.length/PER)})`;
+      const prompt=`첨부한 음성 ${grp.length}개는 특수교사 임용 2차 수업실연 녹음을 순서대로 잘라 붙인 것입니다(전체에서 ${fmt(Math.round(off))}부터 시작, 조각 하나는 약 90초).
+교사가 한 말을 들리는 그대로 한국어 문장 단위로 받아쓰세요. 고치거나 요약하지 말고, 「음」「어」 같은 군더더기 말도 그대로 적고, 묻는 말 끝에는 물음표를 붙입니다. 알아듣기 어려우면 (안 들림)이라고 씁니다. 말이 없으면 빈 목록을 냅니다.
+각 문장의 시작 시각은 첫 조각 시작을 00:00으로 하여 이어지는 시각(분:초)으로 씁니다.
+JSON만 답하세요: {"lines":[{"t":"00:03","text":"문장"}]}`;
+      try{const g=await S.sample.json(prompt,{modelTier:'default',images:grp.map(([o,x])=>wav16(x,8000))});
+        (g&&Array.isArray(g.lines)?g.lines:[]).forEach(l=>{const m=String(l.t||'').match(/(\d+):(\d+)/);const t=m?off+(+m[1])*60+(+m[2]):null;const tx=String(l.text||'').trim();if(tx)out.push({t,text:tx})})}
+      catch(e){fail=e;break}}
+    b.disabled=false;
+    if(out.length){tr=out;$('dtr').value=out.map(u=>(u.t!=null?fmt(Math.round(u.t))+' ':'')+u.text).join('\n');setTr($('dtr').value);$('dtrd').open=true}
+    $('dsttm').textContent=fail?(out.length?'일부만 받아썼습니다. ':'')+aiErrMsg(fail):out.length?`받아쓴 문장 ${out.length}개. 아래 「언어적·신체적 지원 분석」을 누르면 말과 몸짓을 함께 평가합니다.`:'받아쓸 말을 찾지 못했습니다.'};
   $('dtr').oninput=()=>setTr($('dtr').value);
   $('dtrf').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const t=await f.text();$('dtr').value=t;setTr(t);$('dtrd').open=true}catch(err){$('dtrn').textContent='파일을 읽지 못했습니다.'}};
   const finish=(dur,ar,note)=>{R=ANA.analyze(frames,ar,step,voice,vidW);const G=ANA.grade(R);R.grades=G;
     try{const B=BEH.classify(frames,ar,step);R.beh={pct:B.pct,longBack:B.longBack,over10:B.over10,switches:B.switches};$('dbeh').innerHTML=BEH.html(B)}catch(e){$('dbeh').innerHTML='<p class="err">행동 분류 중 오류가 났습니다.</p>'}
     $('dres').innerHTML=demo2HTML(R,G);const tl=$('dres').querySelector('#dtl');if(tl&&!R.fail)drawTL(tl,R);msg(note);
-    $('dai').hidden=!S.sample||R.fail;$('dsup').hidden=!S.sample||R.fail;$('dsupr').innerHTML='';$('dair').innerHTML='';
+    $('dai').hidden=!S.sample||R.fail;$('dsup').hidden=!S.sample||R.fail;$('dsupr').innerHTML='';$('dair').innerHTML='';dur0=dur;showTxt();sttReady();
     const sum=JSON.parse(JSON.stringify(R));delete sum.track;if(sum.move)delete sum.move.pts;if(sum.voice){delete sum.voice.act;delete sum.voice.segs}
     const rec={at:Date.now(),reg:S.reg,metrics:sum};S.mine.__demo=[rec,...(Array.isArray(S.mine.__demo)?S.mine.__demo:[])].slice(0,10);S.local.__demo=S.mine.__demo;saveLocal();pushMine()};
   /* 찍어 둔 영상: 소리 → 장면 차례로 */
   const decodeVoice=async f=>{try{if(f.size>700*1024*1024)return null;const ab=await f.arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
-      const ctx=new AC(1,8000*2,8000);const buf=await ctx.decodeAudioData(ab);const x=buf.getChannelData(0);return ANA.voiceFeat(x.length>8000*1800?x.subarray(0,8000*1800):x,buf.sampleRate)}catch(e){return null}};
-  const run=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const v=$('dv');v.hidden=false;v.muted=true;v.src=URL.createObjectURL(f);frames=[];shots=[];R=null;voice=null;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';
+      const ctx=new AC(1,8000*2,8000);const buf=await ctx.decodeAudioData(ab);const x=buf.getChannelData(0);const xx=x.length>8000*1800?x.subarray(0,8000*1800):x;if(buf.sampleRate===8000)vx=xx;return ANA.voiceFeat(xx,buf.sampleRate)}catch(e){return null}};
+  const run=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const v=$('dv');v.hidden=false;v.muted=true;v.src=URL.createObjectURL(f);frames=[];shots=[];R=null;voice=null;vx=null;tr=[];$('dtr').value='';$('dtrn').textContent='';$('dtxt').innerHTML='';$('dsttw').hidden=true;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';
     try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('load'))})}catch(err){msg('이 영상 형식을 열지 못했습니다. 아이폰 영상(.MOV)이면 사진 앱에서 「호환성 우선」으로 다시 저장하거나 mp4로 바꿔 올려 주세요.');return}
     let H;try{H=await getHol(msg)}catch(err){msg('분석 모델을 불러오지 못했습니다. 네트워크를 확인하고 다시 골라 주세요.');return}
     try{v.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}
@@ -1245,13 +1325,13 @@ function demoView(main){
     let x=null;if(aLen>8000*3){x=new Float32Array(aLen);let o=0;aBuf.forEach(b=>{x.set(b,o);o+=b.length})}aBuf=[];aLen=0;
     stopCam();$('dlive').hidden=true;$('dlgo').disabled=true;$('dlstop').disabled=true;$('dlface').disabled=false;
     const n=shotAll.length;shots=n<=6?shotAll:[0.08,0.25,0.42,0.58,0.75,0.92].map(r=>shotAll[Math.min(n-1,Math.floor(n*r))]);shotAll=[];
-    voice=x?ANA.voiceFeat(x,8000):null;x=null;
+    voice=x?ANA.voiceFeat(x,8000):null;vx=x;x=null;
     step=frames.length?dur/frames.length:step;
     if(frames.length<4){msg('분석할 장면이 너무 적습니다. 조금 더 길게 실연해 주세요.');return}
-    if(tr.length){$('dtr').value=tr.map(u=>fmt(Math.round(u.t))+' '+u.text).join('\n');$('dtrn').textContent=`받아쓴 문장 ${tr.length}개`}
+    if(tr.length){$('dtr').value=tr.map(u=>fmt(Math.round(u.t))+' '+u.text).join('\n');$('dtrn').textContent=`받아쓴 문장 ${tr.length}개`}else vx=vx||null;
     finish(dur,ar,`실연 ${fmt(Math.round(dur))}를 분석했습니다. 영상과 소리는 저장하지 않았습니다.`)};
   $('dcam').onclick=()=>{if(!camOK){$('dvcl').hidden=false;msg('이 브라우저는 화면 안 카메라를 지원하지 않습니다. 「카메라 켜고 실연 찍기」를 써 주세요.');return}
-    $('dlive').hidden=false;$('dv').hidden=true;frames=[];shots=[];R=null;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';$('dres').innerHTML='<p class="sub" style="margin:0">실연을 마치면 여기에 결과가 나옵니다.</p>';openCam()};
+    $('dlive').hidden=false;$('dv').hidden=true;frames=[];shots=[];R=null;vx=null;$('dtxt').innerHTML='';$('dsttw').hidden=true;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';$('dres').innerHTML='<p class="sub" style="margin:0">실연을 마치면 여기에 결과가 나옵니다.</p>';openCam()};
   $('dlface').onchange=()=>{if(!rec&&live)openCam()};
   $('dlgo').onclick=()=>{if(!live)return;
     /* 받아쓰기는 누른 순간 바로 시작해야 함 */
@@ -1272,12 +1352,12 @@ ${U||'(받아쓰기 없음)'}
 [몸으로 드러난 지원 후보(영상 분석)]
 ${phys||'(없음)'}
 [3초 이상 쉰 곳] ${pauses||'(없음)'}
-[동선·시선·손짓·몸짓·목소리 요약] ${JSON.stringify({move:Object.assign({},R.move,{pts:undefined}),gaze:R.gaze,hand:R.hand,body:R.body,voice:R.voice?Object.assign({},R.voice,{act:undefined,segs:undefined}):null})}
+[동선·시선·손짓·몸짓·표정·목소리·말 내용 요약] ${JSON.stringify({move:Object.assign({},R.move,{pts:undefined,spots:undefined}),gaze:R.gaze,hand:R.hand,body:R.body,expr:R.expr||null,voice:R.voice?Object.assign({},R.voice,{act:undefined,segs:undefined}):null,talk:R.talk||null})}
 할 일:
 1) 교사가 한 말을 하나씩 분류: 개방형 발문, 폐쇄형 발문, 설명, 직접 언어 촉진(구체적 지시), 간접 언어 촉진(힌트·질문·단서), 구체적 칭찬, 일반적 칭찬, 교정적 피드백, 시범 안내, 신체 촉진 안내, 행동 지원(규칙 상기·선택 기회 등), 기타.
 2) 지원(촉진) 사건을 시간 순서로 정리: 종류는 언어·몸짓·시범·신체 가운데 하나, 정도는 1 간접 언어, 2 직접 언어, 3 몸짓, 4 시범, 5 부분 신체, 6 전체 신체. 말과 몸짓이 같은 시각(±5초)에 있으면 한 사건으로 묶고 더 높은 정도를 씁니다. 몸 분석의 신체 촉진은 「추정」이므로 말(예: "선생님이 손 잡아 줄게")로 뒷받침될 때만 5·6단계로 확정합니다.
 3) 촉진 순서(최소-최대, 최대-최소, 혼합, 판단 불가), 용암(촉진을 점차 줄임) 여부, 발문 뒤 기다림(3초 이상 쉼)이 있었는지 판단합니다.
-4) 평가(4 우수, 3 적절, 2 보완, 1 미흡): 언어적 지원, 신체적 지원(몸짓·시범·신체 촉진 포함), 지원 정도의 적절성(학생 특성·조건에 맞게 최소한으로 주고 줄여 갔는지), 언어적 표현(발화 속도·쉼·억양·어휘), 신체적 표현(동선·시선·손짓·몸짓).
+4) 평가(4 우수, 3 적절, 2 보완, 1 미흡): 언어적 지원, 신체적 지원(몸짓·시범·신체 촉진 포함), 지원 정도의 적절성(학생 특성·조건에 맞게 최소한으로 주고 줄여 갔는지), 언어적 표현(발화 속도·쉼·억양·어휘), 신체적 표현(동선·시선·손짓·몸짓·얼굴 표정). expr는 얼굴 표정 지표(smile=미소 보인 장면 %, move=표정 움직임 점수, open=말할 때 입 벌림 %, flat=20초 넘게 굳은 표정 횟수, small=얼굴이 작게 찍혀 거친 값), talk는 받아쓴 글에서 센 발문·칭찬·지시 횟수입니다.
 받아쓰기가 없으면 말과 관련된 항목은 null과 「판단 불가」로 둡니다. 근거 없는 내용을 지어내지 마세요.
 JSON만 답하세요: {"utter":[{"i":0,"type":"분류"}],"episodes":[{"t":"00:12","kind":"언어","level":2,"evidence":"한 문장"}],"order":"최소-최대","fading":"있음","wait":"한 문장","eval":{"verbal":{"g":3,"c":"한두 문장"},"physical":{"g":3,"c":""},"fit":{"g":2,"c":""},"vexp":{"g":3,"c":""},"pexp":{"g":3,"c":""}},"fix":["다음 실연에서 고칠 점","..."]}`;
     try{const g=await S.sample.json(prompt,{modelTier:'default'});if(!g||!g.eval)throw {code:'invalid_json'};
@@ -1296,12 +1376,12 @@ JSON만 답하세요: {"utter":[{"i":0,"type":"분류"}],"episodes":[{"t":"00:12
     }catch(e){$('dsupr').innerHTML=`<p class="err">${e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 뒤 다시 눌러 주세요.':'분석을 받지 못했습니다. 다시 눌러 주세요.'}</p>`}finally{b.disabled=false}};
   /* AI: 수업실연 평가표 10개 영역 */
   $('dai').onclick=async()=>{const b=$('dai');if(!R||!S.sample)return;b.disabled=true;$('dair').innerHTML='<p class="sub">실연 장면을 보고 있습니다…</p>';
-    const sum={move:Object.assign({},R.move,{pts:undefined}),gaze:R.gaze,hand:R.hand,body:R.body,voice:R.voice?Object.assign({},R.voice,{act:undefined,segs:undefined}):null,grades:R.grades};
+    const sum={move:Object.assign({},R.move,{pts:undefined,spots:undefined}),gaze:R.gaze,hand:R.hand,body:R.body,expr:R.expr||null,voice:R.voice?Object.assign({},R.voice,{act:undefined,segs:undefined}):null,talk:R.talk||null,grades:R.grades};
     const prompt=`당신은 특수교사 임용시험 2차 수업실연 평가위원입니다. 수험생이 연습한 수업실연에서 시간 순서로 뽑은 장면 사진 ${shots.length}장(첨부 순서), 신체적·언어적 표현 지표, 받아쓰기를 보고 평가합니다.
 [실연 문제·조건] ${$('dq').value.trim()||'(입력 없음)'}
-[지표] ${JSON.stringify(sum)}
+[지표] ${JSON.stringify(sum)} (expr=얼굴 표정 지표: smile 미소 장면 %, move 표정 움직임, open 말할 때 입 벌림 %, flat 20초 넘게 굳은 표정 횟수 / talk=받아쓴 글의 발문·칭찬·지시 횟수 / 사진으로 표정도 함께 보되 외모·나이·성별은 언급하지 않음)
 [받아쓰기 앞부분] ${tr.slice(0,120).map(u=>(u.t!=null?fmt(Math.round(u.t))+' ':'')+u.text).join(' / ').slice(0,6000)||'(없음)'}
-평가 영역(이 순서와 이름 그대로 10개): 1 도입·학습 목표, 2 전개: 활동 구성과 연계, 3 정리·평가, 4 수업 자료·매체·보조공학, 5 발문·피드백, 6 의사소통(음성·신체 언어), 7 수업 관리, 8 개별화·교수적 수정·UDL, 9 행동지원·안전·인력 협력, 10 조건 이행·수업 설명. 영역마다 점수는 10(확인 지표 3개가 모두 분명하고 학생 특성과 근거가 연결됨), 8(3개가 드러나나 일부 구체성이 약함), 6(2개가 드러남), 4(1개만 드러나거나 형식적임), 2(거의 드러나지 않음) 가운데 하나입니다. 판단할 수 없는 영역은 score를 null로 두고 comment에 「판단 불가」와 확인 방법을 씁니다.
+평가 영역(이 순서와 이름 그대로 10개): 1 도입·학습 목표, 2 전개: 활동 구성과 연계, 3 정리·평가, 4 수업 자료·매체·보조공학, 5 발문·피드백, 6 의사소통(음성·신체 언어·얼굴 표정), 7 수업 관리, 8 개별화·교수적 수정·UDL, 9 행동지원·안전·인력 협력, 10 조건 이행·수업 설명. 영역마다 점수는 10(확인 지표 3개가 모두 분명하고 학생 특성과 근거가 연결됨), 8(3개가 드러나나 일부 구체성이 약함), 6(2개가 드러남), 4(1개만 드러나거나 형식적임), 2(거의 드러나지 않음) 가운데 하나입니다. 판단할 수 없는 영역은 score를 null로 두고 comment에 「판단 불가」와 확인 방법을 씁니다.
 JSON만 답하세요: {"areas":[{"name":"영역 이름","score":6,"comment":"한두 문장"}],"strength":"잘한 점","fix":"다음 실연에서 먼저 고칠 점 2가지"} (score는 2·4·6·8·10 또는 null)`;
     try{let imgOk=false;try{const lim=S.sample.limits?await S.sample.limits():null;imgOk=!!(lim&&lim.images)}catch(e){}
       const g=await S.sample.json(prompt,imgOk&&shots.length?{modelTier:'default',images:shots.map(s=>s.b)}:{modelTier:'default'});if(!g||!Array.isArray(g.areas))throw {code:'invalid_json'};
