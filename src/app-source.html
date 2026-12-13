@@ -172,6 +172,7 @@ nav a.on .dev{color:var(--onboard);border-color:var(--onboard)}
 dialog#fbd{border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:18px}dialog#fbd::backdrop{background:rgba(0,0,0,.45)}
 .fbf label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}.fbf select{width:100%;min-height:42px;font:15px "IBM Plex Sans KR",sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:6px}
 .fbfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+video[hidden],canvas[hidden]{display:none!important}
 </style>
 
 <header>
@@ -489,7 +490,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1213-13';
+const APP_VER='판 1213-14';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -1112,7 +1113,7 @@ function demo2HTML(R,G){
   const tr=(a,b,c)=>`<tr><th style="width:34%">${a}</th><td>${b}${c?`<div class="note" style="margin:2px 0 0">${c}</div>`:''}</td></tr>`;
   const M=R.move,Z=R.gaze,Hh=R.hand,B=R.body,V=R.voice;
   const gzBar=['L','c','R','down','away','back'].map(k=>`<i title="${GZN[k]} ${Z[k]}%" style="display:block;height:100%;width:${Z[k]}%;background:${{L:'#3f7fd6',c:'var(--ok)',R:'#8a5cc2',down:'var(--hl)',away:'#c98a2b',back:'var(--red)'}[k]}"></i>`).join('');
-  return `<p class="sub" style="margin:0 0 8px">교사를 찾은 장면 ${R.detect}% · 분석 길이 ${fmt(R.dur)} · ${R.step}초 간격</p>
+  return `<p class="sub" style="margin:0 0 8px">교사를 찾은 장면 ${R.detect}% · 분석 길이 ${fmt(R.dur)} · ${Math.round(R.step*10)/10}초 간격</p>
   <h3 style="margin:14px 0 4px;font-size:17px">동선${g('move')}</h3>${pathSVG(M)}
   <div class="scroll"><table>${tr('이동 거리',`약 ${M.path}m (1분에 ${M.perMin}m)`,'')}${tr('움직인 넓이',`좌우 약 ${M.lr}m · 앞뒤 약 ${M.fb}m`,M.lr<1?'교탁 앞에만 머물렀습니다. 활동 안내·순회 장면에서 학생 자리로 옮겨 가세요':'')}
    ${tr('학생 쪽으로 다가감',`${M.approach}번 (1m 이상 다가간 경우)`,M.approach<2?'개별 지원·확인 장면에서 학생 자리로 다가가는 동선을 넣으세요':'')}${tr('한자리 정지',`가장 오래 ${M.longStill}초 · 전체의 ${M.stillPct}%`,M.longStill>60?'1분 넘게 한자리에만 서 있었습니다':'')}</table></div>
