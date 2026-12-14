@@ -1676,7 +1676,7 @@ function scriptView(main){
     const firstKeys=pick.filter(p=>p.slot!=='basis').slice(0,3).map(p=>p.k);
     const kl=firstKeys.join(', ')||reqList;L.push(fill(SB.open[+$('sbopen').value]).replace('{요구목록을}',jo(reqList,'을','를')).replace('{요구목록}',reqList).replace('{n}',n).replace('{핵심어목록을}',jo(kl,'을','를')));
     const basis=pick.filter(p=>p.slot==='basis').map(p=>SB.basis.find(b=>b.k===p.k)).filter(Boolean);let bi=0;
-    dem.items.forEach((d,i)=>{const sel=pick.filter(p=>p.slot==='d'+i).map(p=>bankOf(d.key).find(b=>b.k===p.k)).filter(Boolean).slice(0,n);
+    const used=new Set();dem.items.forEach((d,i)=>{const sel=pick.filter(p=>p.slot==='d'+i&&!used.has(d.key+p.k)).map(p=>bankOf(d.key).find(b=>b.k===p.k)).filter(Boolean).slice(0,n);sel.forEach(x=>used.add(d.key+x.k));
       const head=i===0?'먼저':i===dem.items.length-1?'다음으로':'이어서';
       if(!sel.length){L.push(`${head} ${d.w}입니다. (아래 낱말판에서 ${d.w} 낱말을 ${n}개 골라 주세요.)`);return}
       L.push(`${head} ${d.why?jo(d.w,'과','와')+' 그 이유':d.w}입니다.`);
@@ -1689,7 +1689,7 @@ function scriptView(main){
   const stat=()=>{const c=$('sbout').value.replace(/\s/g,'').length;const sec=Math.round(c/5);$('sbstat').textContent=`${c}자 · 말하면 약 ${Math.floor(sec/60)}분 ${sec%60}초(1초에 5글자 기준). 즉답형은 1분~1분 30초, 구상형 한 문항은 2~3분이 알맞습니다.`};
   const showSheet=()=>{const v=$('sbq').value;$('sbfree').hidden=v!=='__free';const x=byId(v);$('sbsheet').innerHTML=x?`<b>${esc(x.q)}</b>${x.p?`<div style="white-space:pre-wrap;margin-top:6px">${esc(x.p)}</div>`:''}`:'<span class="sub">문항을 붙여 넣으면 요구 항목을 읽습니다.</span>';
     const sv=get(LS+v);pick=[];manual=false;renderBank();if(sv){$('sbout').value=sv;stat();$('sbmsg').textContent='이 문항으로 전에 만든 대본을 불러왔습니다. 낱말을 다시 누르면 새로 짭니다.'}else{$('sbmsg').textContent='';build()}};
-  $('sbq').onchange=()=>{S.scriptId=$('sbq').value;showSheet()};$('sbfree').oninput=()=>{renderBank();build()};
+  $('sbq').onchange=()=>{S.scriptId=$('sbq').value;$('sbname').value='';showSheet()};$('sbfree').oninput=()=>{renderBank();build()};
   ['sbname','sbopen','sbclose','sbval'].forEach(id=>$(id).addEventListener(id==='sbname'?'input':'change',()=>{renderBank();build()}));
   $('sbn').onchange=()=>{manual=true;renderBank();build()};
   $('sbout').oninput=stat;
