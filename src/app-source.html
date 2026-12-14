@@ -196,6 +196,7 @@ video[hidden],canvas[hidden],.row[hidden],div[hidden]{display:none!important}
       <a href="#region">지역별 2차 시험</a>
       <a href="#others">다른 수험생 답</a>
       <a href="#data">답안 데이터</a>
+      <a href="#script">면접 대본 조합</a>
       <a href="#five">5분 연습</a>
       <a href="#rubric">평가 기준</a>
     </nav>
@@ -490,7 +491,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1213-19';
+const APP_VER='판 1214-20';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -511,11 +512,13 @@ const hlq=h=>h.replace(/((?:각각\s?)?(?:\d|한|두|세|네|다섯)\s?가지(?:
 function sheetHTML(x){return `<div class="sheet"><div class="meta"><span class="tag">${x.kind==='예상'?'2027 예상':x.y+'학년도 '+esc(x.org)}</span><span class="tag ${rel(x,S.reg)[0]}">${esc(rel(x,S.reg)[1])}</span><span class="tag">${esc(x.lv)}</span><span class="tag">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span><span class="tag g">${esc(x.kind==='예상'?'2027 '+x.rg.join('·')+(x.rg[0]==='평가원'?' 공동':'')+' 예상 문제':(x.seen||SEEN[x.id.slice(0,3)]||'평가원 공동 문항'))}</span></div><p class="q">${hlq(esc(x.q))}</p><div class="passage">${esc(x.p)}</div>${(x.sub||[]).map(s=>`<p class="subq">${esc(s)}</p>`).join('')}${INTENT[x.id]?`<details class="hist"><summary>출제 의도와 감점 주의(답한 뒤 확인 권장)</summary><div class="box" style="margin-top:4px">출제 의도\n${INTENT[x.id].i.map(t=>'· '+esc(t)).join('\n')}\n\n감점 주의\n${INTENT[x.id].w.map(t=>'· '+esc(t)).join('\n')}</div><p class="note" style="margin-top:4px">평가원 면접 기출분석 자료(확알면 임용면접 PASS, 2023~2026)를 참고해 정리했습니다.</p></details>`:''}<p class="note">요구 항목 ${x.it.length}개 · 구상 ${fmt(tf(x)[0])} · 답변 ${fmt(tf(x)[1])}${tf(x)[2]?' · '+esc(tf(x)[2]):''}</p></div>`}
 function practice(x,host,opts={}){
   clearInterval(timer);
+  host.onclick=e=>{const a=e.target.closest&&e.target.closest('.sblink');if(a){S.scriptId=a.dataset.sbid}const b=e.target.closest&&e.target.closest('#sbload');if(b){let v='';try{v=localStorage.getItem('mj_script_'+x.id)||''}catch(err){}const t=host.querySelector('#ans');if(t&&v){if(t.value.trim()&&!confirm('답안 칸의 글을 조합한 대본으로 바꿀까요?'))return;t.value=v;t.dispatchEvent(new Event('input'))}}};
   const prev=mineOf(x.id);
   host.innerHTML=`<div class="grid2"><div>${sheetHTML(x)}</div><div>
     <div class="clock" id="clk"><i class="cbar" id="cbar" style="width:100%"></i><div><div class="ph" id="ph">시작 전</div><div class="t" id="tt">${fmt(tf(x)[0])}</div></div><div class="row" style="margin:0"><button class="pri" id="go">구상 시작</button><button id="skip">바로 답변</button></div></div>
     <div id="hint"></div><div class="tset" id="tset"></div>
     <div class="steps"><span id="s1" class="on">1 구상</span><span id="s2">2 말하기</span><span id="s3">3 정밀 채점</span></div>
+    ${(()=>{let v=null;try{v=localStorage.getItem('mj_script_'+x.id)}catch(e){}return v?`<div class="row" style="margin:0 0 6px"><button type="button" id="sbload">조합한 대본 불러오기</button><span class="sub" style="margin:0">면접 대본 조합에서 짠 대본을 답안 칸에 넣습니다</span></div>`:`<p class="note" style="margin:0 0 6px"><a href="#script" data-sbid="${x.id}" class="sblink">면접 대본 조합으로 이 문항 대본 짜기</a></p>`})()}
     <textarea id="ans" placeholder="말하기 버튼으로 받아쓰거나 직접 입력하세요. 두괄식으로, 요구 항목 순서대로 말하는 연습을 합니다.">${esc(prev?prev.text:'')}</textarea>
     <div class="partial" id="pt"></div>
     <div class="row"><button class="mic" id="mic" hidden>말하기(받아쓰기)</button><button class="pri" id="grade">정밀 채점</button><button id="tabtn">텍스트 분석</button><span class="sub" id="cnt" style="margin:0"></span></div>
@@ -1514,8 +1517,8 @@ function testerHTML(){let d={};try{d=JSON.parse(localStorage.getItem('mj_tdone')
   return `<details class="tester" ${n<TSTEPS.length?'open':''}><summary>테스터 점검 순서 (${n}/${TSTEPS.length})</summary><ol>${TSTEPS.map((t,i)=>`<li><label><input type="checkbox" data-ts="${i}" ${d[i]?'checked':''}> ${esc(t)}</label></li>`).join('')}</ol><div class="row"><button class="pri" data-fb>테스트 의견 보내기</button></div></details>`}
 function bindTester(){main.querySelectorAll('[data-ts]').forEach(c=>c.onchange=()=>{let d={};try{d=JSON.parse(localStorage.getItem('mj_tdone')||'{}')}catch(e){}d[c.dataset.ts]=c.checked;try{localStorage.setItem('mj_tdone',JSON.stringify(d))}catch(e){}})}
 function openFeedback(){
-  const dlg=document.getElementById('fbd');const views_=['오늘의 문제','기출 연습','실전 모의고사','수업실연 분석','기출 분석','지역별 2차 시험','다른 수험생 답','답안 데이터','5분 연습','평가 기준','기타'];
-  dlg.innerHTML=`<form method="dialog" class="fbf"><h2 style="font-size:20px;margin:0 0 6px">테스트 의견 보내기</h2><p class="sub" style="margin:0 0 10px">별칭으로만 저장되고, 교수님만 볼 수 있습니다.</p><label>어느 화면</label><select id="fbv">${views_.map(v=>`<option ${v===({today:'오늘의 문제',practice:'기출 연습',mock:'실전 모의고사',demo:'수업실연 분석',analysis:'기출 분석',region:'지역별 2차 시험',others:'다른 수험생 답',data:'답안 데이터',five:'5분 연습',rubric:'평가 기준'}[S.tab])?'selected':''}>${v}</option>`).join('')}</select><label>종류</label><div class="chips" id="fbk">${['오류','불편','내용 틀림','제안'].map((k,i)=>`<button type="button" class="chip ${i===0?'on':''}" data-k="${k}">${k}</button>`).join('')}</div><label for="fbt">내용</label><textarea id="fbt" style="min-height:110px" placeholder="무엇을 했더니 어떻게 됐는지 적어 주세요. 예) 대구 선택 후 모의고사 2021 세트를 눌렀더니 화면이 멈춤"></textarea><div class="row"><button class="pri" id="fbs" type="button">보내기</button><button value="close">닫기</button><span class="sub" id="fbm" style="margin:0"></span></div></form>`;
+  const dlg=document.getElementById('fbd');const views_=['오늘의 문제','기출 연습','실전 모의고사','수업실연 분석','기출 분석','지역별 2차 시험','다른 수험생 답','답안 데이터','5분 연습','면접 대본 조합','평가 기준','기타'];
+  dlg.innerHTML=`<form method="dialog" class="fbf"><h2 style="font-size:20px;margin:0 0 6px">테스트 의견 보내기</h2><p class="sub" style="margin:0 0 10px">별칭으로만 저장되고, 교수님만 볼 수 있습니다.</p><label>어느 화면</label><select id="fbv">${views_.map(v=>`<option ${v===({today:'오늘의 문제',practice:'기출 연습',mock:'실전 모의고사',demo:'수업실연 분석',analysis:'기출 분석',region:'지역별 2차 시험',others:'다른 수험생 답',data:'답안 데이터',five:'5분 연습',script:'면접 대본 조합',rubric:'평가 기준'}[S.tab])?'selected':''}>${v}</option>`).join('')}</select><label>종류</label><div class="chips" id="fbk">${['오류','불편','내용 틀림','제안'].map((k,i)=>`<button type="button" class="chip ${i===0?'on':''}" data-k="${k}">${k}</button>`).join('')}</div><label for="fbt">내용</label><textarea id="fbt" style="min-height:110px" placeholder="무엇을 했더니 어떻게 됐는지 적어 주세요. 예) 대구 선택 후 모의고사 2021 세트를 눌렀더니 화면이 멈춤"></textarea><div class="row"><button class="pri" id="fbs" type="button">보내기</button><button value="close">닫기</button><span class="sub" id="fbm" style="margin:0"></span></div></form>`;
   let kind='오류';dlg.querySelectorAll('#fbk .chip').forEach(b=>b.onclick=()=>{kind=b.dataset.k;dlg.querySelectorAll('#fbk .chip').forEach(x=>x.classList.toggle('on',x===b))});
   dlg.querySelector('#fbs').onclick=async()=>{const t=dlg.querySelector('#fbt').value.trim();if(t.length<5){dlg.querySelector('#fbm').textContent='5자 이상 적어 주세요.';return}
     const rec={nick:S.nick,view:dlg.querySelector('#fbv').value,kind,text:t.slice(0,2000),reg:S.reg,dev:(navigator.userAgent.match(/(iPhone|iPad|Android|Windows|Macintosh)/)||['기타'])[0]+' '+innerWidth+'px',at:Date.now()};
@@ -1525,7 +1528,176 @@ function openFeedback(){
   if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
 }
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-fb]');if(t){e.preventDefault();openFeedback()}});
+/* ===== 면접 대본 조합기: 낱말(핵심어)을 고르고 정해진 문장 틀에 끼워 어떤 문항에도 쓸 수 있는 대본을 만든다 =====
+   원리: 2차 면접 답은 「두괄식 첫 문장 → 요구 항목별 핵심어 + 풀이 + 근거 → 교직관 마무리」로 짜면 어느 문항에나 맞는다.
+   낱말판의 문장은 학생이 고쳐 쓰는 출발점이다. 법령 조항은 2026년 12월 기준으로 확인한 것만 넣었다. */
+const SB={
+  /* 문제점 진단 낱말: 제시문 속 교사의 행동에서 무엇이 잘못됐는지 */
+  diag:[
+    {k:'문제행동 강화',s:'{학생이} 울거나 소리칠 때 원하는 것을 주어, 오히려 문제행동을 강화했다는 점입니다',t:['생활지도','문제행동','울','초콜릿','간식','새치기','소리']},
+    {k:'참여 기회 박탈',s:'{학생을} 활동에서 빼거나 지켜보게만 하여, 수업에 참여할 권리를 빼앗았다는 점입니다',t:['제외','빼','지켜','참여','부분 참여','통합']},
+    {k:'개별 특성 미고려',s:'{학생의} 장애 특성과 현재 수준을 고려하지 않고 모두에게 같은 방식으로 지도했다는 점입니다',t:['수준','특성','같은','학습지','40분','과제']},
+    {k:'처벌 중심 지도',s:'타임아웃이나 토큰 회수처럼 처벌에 기대어, 행동의 기능을 살피지 않았다는 점입니다',t:['생각하는 의자','타임아웃','회수','벌','제한','큰 소리']},
+    {k:'일방적 소통',s:'상대의 이야기를 끝까지 듣지 않고 교사의 판단만 전달했다는 점입니다',t:['상담','학부모','직설','서운','듣지','포트폴리오']},
+    {k:'개인정보 소홀',s:'학생의 검사 결과와 가정환경 같은 민감한 정보가 공개된 자리에서 오가는 것을 막지 않았다는 점입니다',t:['개인정보','검사 결과','가정환경','교무실','비밀']},
+    {k:'협력 부족',s:'통합학급 교사·지원 인력과 역할을 나누지 않고 혼자 해결하려 했다는 점입니다',t:['동료','통합학급','담임','갈등','사회복무요원','지원 인력','협력']},
+    {k:'편견·낙인',s:'장애를 이유로 학생의 가능성을 낮게 보고 낙인을 찍는 말과 태도를 보였다는 점입니다',t:['편견','차별','가능성','낙인','다른 학생들이']},
+    {k:'안전 소홀',s:'이동과 활동 중 생길 수 있는 위험을 미리 살피지 않았다는 점입니다',t:['안전','이동','체험','현장체험','횡단보도']},
+    {k:'전문성 회피',s:'어렵다는 이유로 새로운 방법을 찾지 않고 기존 방식에 머물렀다는 점입니다',t:['효능감','중도','중복','처음','어려','에듀테크','AI']}
+  ],
+  /* 교사의 자질·태도 낱말: 이유 문장이 함께 들어 있다 */
+  qual:[
+    {k:'공감과 경청',s:'공감하며 경청하는 자세입니다. 상대가 무엇을 걱정하는지 먼저 들어야 신뢰가 생기고, 그 신뢰 위에서 함께 해결책을 찾을 수 있기 때문입니다',t:['학부모','상담','서운','갈등','동료']},
+    {k:'인권 감수성',s:'인권 감수성입니다. 장애 학생도 똑같이 배우고 참여할 권리를 지닌 주체이며, 교사의 작은 말과 결정이 그 권리를 지키기도 하고 침해하기도 하기 때문입니다',t:['참여','제외','차별','존엄','개인정보']},
+    {k:'윤리 의식(비밀 보장)',s:'비밀 보장의 윤리 의식입니다. 장애와 가정에 관한 정보는 학생에게 낙인이 될 수 있어, 필요한 사람에게 필요한 만큼만 다뤄야 하기 때문입니다',t:['개인정보','검사 결과','가정환경','교무실']},
+    {k:'협력적 태도',s:'협력적 태도입니다. 특수교육은 통합학급 교사, 보호자, 지원 인력이 같은 목표를 보고 움직일 때 효과가 나기 때문입니다',t:['동료','통합학급','담임','지원 인력','사회복무요원','갈등']},
+    {k:'전문성 신장 의지',s:'끊임없이 배우려는 전문성 신장 의지입니다. 학생의 장애 특성과 요구는 모두 다르고, 새로운 교수법과 기술도 계속 나오기 때문입니다',t:['효능감','중도','에듀테크','AI','처음','연수']},
+    {k:'성찰적 태도',s:'자신의 수업과 지도를 돌아보는 성찰적 태도입니다. 기록과 반성을 통해 같은 실수를 줄이고 학생에게 맞는 방법을 찾아갈 수 있기 때문입니다',t:['효능감','실수','잘못','반성']},
+    {k:'인내와 일관성',s:'인내심과 일관성입니다. 행동의 변화는 짧은 시간에 나타나지 않으며, 교사의 반응이 일관될 때 학생이 규칙을 배우기 때문입니다',t:['문제행동','생활지도','규칙','기다']},
+    {k:'긍정적 기대',s:'학생의 가능성을 믿는 긍정적 기대입니다. 교사의 기대가 학생의 도전과 성장을 이끌기 때문입니다',t:['가능성','기대','편견','낮게']},
+    {k:'유연성',s:'상황에 맞게 계획을 바꾸는 유연성입니다. 같은 계획도 학생의 그날 상태와 환경에 따라 조정해야 하기 때문입니다',t:['수준','조정','상황','변화']},
+    {k:'책임감',s:'모든 학생의 배움을 끝까지 책임지려는 자세입니다. 특수교육대상학생은 교사가 포기하는 순간 배움의 기회가 사라지기 때문입니다',t:['책임','포기','어려','제외']}
+  ],
+  /* 실천 방안 낱말: 대상별 */
+  act:[
+    {g:'학생',k:'기능평가 후 대체행동 지도',s:'행동을 관찰·기록하여 기능을 파악하고, 같은 기능을 지닌 바람직한 대체행동(예: 도움 요청 카드)을 가르치겠습니다',t:['문제행동','울','소리','때리','긁','새치기','회피','관심']},
+    {g:'학생',k:'긍정적 행동지원',s:'긍정적 행동지원(PBS)에 따라 예방, 교수, 강화를 함께 계획하겠습니다. 바람직한 행동을 했을 때 즉시 구체적으로 칭찬하겠습니다',t:['문제행동','생활지도','규칙','처벌','타임아웃']},
+    {g:'학생',k:'시각적 일과표·예고',s:'시각적 일과표와 타이머로 활동 순서와 전환을 미리 알려 불안을 줄이겠습니다',t:['자폐','전환','기다','불안','순서','차례']},
+    {g:'학생',k:'부분 참여',s:'부분 참여의 원리에 따라 {학생이} 할 수 있는 단계를 맡겨 활동에서 빠지지 않게 하겠습니다',t:['참여','제외','어려','중도','뇌병변','지체']},
+    {g:'학생',k:'과제 분석·단계 지도',s:'과제를 작은 단계로 나누고 최소-최대 촉진으로 지원하며 차츰 줄여 가겠습니다',t:['과제','어려','수준','기능','자립','생활']},
+    {g:'학생',k:'보조공학·AAC',s:'보조공학 기기와 보완대체의사소통(AAC)을 활용해 {학생이} 자기 생각을 표현하게 하겠습니다',t:['의사소통','표현','지체','뇌병변','AAC','소근육','쥐기']},
+    {g:'학생',k:'보편적 학습 설계',s:'보편적 학습 설계(UDL)에 따라 제시·표현·참여 방법을 여러 가지로 열어 두겠습니다',t:['수업','통합','모둠','에듀테크','참여','자료']},
+    {g:'학생',k:'또래 지원',s:'또래 도우미와 협동학습을 활용해 친구들과 자연스럽게 관계를 맺도록 돕겠습니다',t:['또래','친구','모둠','관계','통합','제외']},
+    {g:'학생',k:'자기결정 기회',s:'선택 기회를 자주 주어 스스로 결정하고 책임지는 경험을 쌓게 하겠습니다',t:['자기결정','선택','자립','진로']},
+    {g:'학생',k:'선호 활용 동기 유발',s:'{학생이} 좋아하는 것을 수업 자료와 강화제로 활용해 참여 동기를 높이겠습니다',t:['좋아','선호','동기','퍼즐','그림']},
+    {g:'학부모',k:'정기 상담·공감',s:'정기 상담에서 보호자의 걱정을 먼저 듣고, 학생의 강점과 성장을 구체적인 자료로 함께 보겠습니다',t:['학부모','상담','서운','보호자','형제','가정']},
+    {g:'학부모',k:'개별화교육지원팀 참여',s:'개별화교육지원팀 협의에 보호자를 함께 참여시켜 목표와 우선순위를 같이 정하겠습니다',t:['학부모','기대','목표','IEP','개별화','진로']},
+    {g:'학부모',k:'가정 연계',s:'가정에서도 같은 방법으로 지도할 수 있도록 알림장과 짧은 안내 자료로 일관성을 맞추겠습니다',t:['가정','학부모','일관','생활']},
+    {g:'동료',k:'협력교수',s:'통합학급 교사와 협력교수(팀티칭, 스테이션 교수 등)를 계획해 역할을 나누겠습니다',t:['통합학급','담임','동료','협력','수업']},
+    {g:'동료',k:'정기 협의·역할 분담',s:'통합학급 담임과 정기 협의 시간을 정해 학생 정보와 지도 방법, 역할을 공유하겠습니다',t:['통합학급','담임','갈등','동료','협력']},
+    {g:'동료',k:'장애이해교육',s:'교직원과 학생을 대상으로 장애이해교육을 열어 편견을 줄이고 통합 분위기를 만들겠습니다',t:['편견','통합','친구','다른 학생들이','차별']},
+    {g:'동료',k:'정보 공유 원칙 안내',s:'학생 정보는 지도에 필요한 사람에게만, 비공개 자리에서 공유하자는 원칙을 정중하게 안내하겠습니다',t:['개인정보','검사 결과','가정환경','교무실']},
+    {g:'지원 인력',k:'지원 인력 사전 연수',s:'특수교육 지원 인력에게 학생 특성, 지원 범위, 안전 수칙, 보고 방법을 미리 안내하겠습니다',t:['지원 인력','실무사','사회복무요원','보조']},
+    {g:'지원 인력',k:'역할 명확화',s:'지원 인력이 학생 대신 해 주지 않고 필요한 만큼만 돕도록 역할과 촉진 수준을 분명히 하겠습니다',t:['지원 인력','실무사','사회복무요원','의존']},
+    {g:'학교',k:'안전 계획 수립',s:'활동 전에 위험 요소를 점검하고 동선, 인력 배치, 비상 연락 체계를 갖춘 안전 계획을 세우겠습니다',t:['안전','현장체험','이동','체험','부스']},
+    {g:'학교',k:'평가 조정',s:'평가 방법과 시간을 학생에게 맞게 조정하여 실제로 아는 것을 보여 줄 수 있게 하겠습니다',t:['평가','시험','조정','수행평가']},
+    {g:'교사',k:'연수·전문적 학습공동체',s:'관련 연수와 전문적 학습공동체에 참여해 새로운 교수법을 배우고 동료와 사례를 나누겠습니다',t:['효능감','중도','처음','연수','에듀테크','AI','전문성']},
+    {g:'교사',k:'수업 성찰 기록',s:'수업과 지도 과정을 기록하고 돌아보며 학생 반응에 맞게 방법을 바꿔 가겠습니다',t:['효능감','성찰','실수','기록']},
+    {g:'교사',k:'에듀테크 비판적 활용',s:'에듀테크와 AI는 학생 특성에 맞는지 먼저 따져 보고, 교사의 판단을 대신하지 않도록 보조 도구로 쓰겠습니다',t:['에듀테크','AI','디지털','G-AI','자료실']},
+    {g:'교사',k:'교권과 학생 보호의 균형',s:'교육활동 보호 절차를 지키면서도 학생의 인권을 함께 존중하는 방식으로 대응하겠습니다',t:['교권','민원','갈등','보호']}
+  ],
+  /* 근거 낱말: 법령·이론·정책 */
+  basis:[
+    {k:'특수교육법 제21조(통합교육)',s:'「장애인 등에 대한 특수교육법」 제21조는 일반학교에서 통합교육을 실시하도록 정하고 있습니다',t:['통합','통합학급','제외','참여','친구']},
+    {k:'특수교육법 제22조(개별화교육)',s:'「장애인 등에 대한 특수교육법」 제22조에 따라 개별화교육지원팀이 학생마다 개별화교육계획을 세웁니다',t:['개별화','IEP','목표','학부모','수준']},
+    {k:'특수교육법 제4조(차별 금지)',s:'「장애인 등에 대한 특수교육법」 제4조는 장애를 이유로 한 교육상의 차별을 금지합니다',t:['차별','제외','편견','참여']},
+    {k:'장애인차별금지법 제13조',s:'「장애인차별금지법」 제13조는 교육 활동에서 장애인을 배제하거나 불리하게 대하지 못하도록 합니다',t:['차별','제외','체험','참여','현장체험']},
+    {k:'개인정보 보호법',s:'「개인정보 보호법」은 건강·장애 같은 민감정보를 더 엄격하게 다루도록 정하고 있습니다',t:['개인정보','검사 결과','가정환경','비밀']},
+    {k:'긍정적 행동지원(PBS)',s:'긍정적 행동지원은 처벌보다 예방과 대체행동 교수로 문제행동을 줄이는 증거기반 실제입니다',t:['문제행동','처벌','타임아웃','생활지도']},
+    {k:'보편적 학습 설계(UDL)',s:'보편적 학습 설계는 처음부터 다양한 학습자를 고려해 제시·표현·참여 방법을 여러 가지로 설계하자는 원리입니다',t:['수업','통합','에듀테크','모둠','참여']},
+    {k:'부분 참여의 원리',s:'부분 참여의 원리는 활동 전체를 혼자 할 수 없더라도 일부에 의미 있게 참여하는 것 자체가 배움이라는 관점입니다',t:['참여','제외','중도','어려']},
+    {k:'최소 위험 가정 기준',s:'최소 위험 가정 기준에 따라, 확실한 근거가 없는 한 학생이 배울 수 있다고 가정하고 가르쳐야 합니다',t:['가능성','기대','편견','중도']},
+    {k:'자기결정',s:'자기결정은 장애 학생이 자기 삶의 주인으로 살아가기 위한 핵심 역량입니다',t:['자기결정','선택','진로','자립']},
+    {k:'제6차 특수교육발전 5개년 계획',s:'제6차 특수교육발전 5개년 계획(2023~2027)도 개별 맞춤형 교육과 통합교육 내실화를 강조합니다',t:['정책','통합','에듀테크','진로','맞춤']},
+    {k:'교원의 전문성(교육기본법 제14조)',s:'「교육기본법」 제14조는 교원의 전문성을 존중하고 교원이 그에 맞는 품성과 자질을 갖추도록 정하고 있습니다',t:['자질','전문성','윤리','교원']}
+  ],
+  /* 장점 낱말: 「장점을 말하시오」 문항용 */
+  merit:[
+    {k:'개별 맞춤',s:'학생의 수준과 속도에 맞춘 개별 맞춤 학습이 쉬워집니다'},
+    {k:'다양한 표현 수단',s:'말이나 글이 어려운 학생도 그림·음성·터치로 자신을 표현할 수 있습니다'},
+    {k:'즉각 피드백',s:'학생이 반응하면 바로 피드백을 받을 수 있어 학습 동기가 높아집니다'},
+    {k:'자료 접근성',s:'공유된 자료를 쉽게 찾아 쓰고 학생에 맞게 고칠 수 있어 수업 준비 시간이 줄어듭니다'},
+    {k:'기록과 분석',s:'학습 기록이 자동으로 남아 진전도를 객관적으로 점검할 수 있습니다'},
+    {k:'협력과 소통',s:'보호자, 동료 교사와 학생 정보를 빠르게 나누어 일관된 지도가 가능합니다'}
+  ],
+  /* 첫 문장 틀 */
+  open:['제시문 속 {요구목록}에 대해 각각 {n}가지씩 말씀드리겠습니다.','저는 {핵심어목록을} 중심으로 답변드리겠습니다.','{학생의} 배울 권리를 지키는 것을 기준으로 {요구목록을} 말씀드리겠습니다.'],
+  /* 마무리 틀 */
+  close:['저는 {가치를} 바탕으로 모든 학생의 배움을 끝까지 책임지는 특수교사가 되겠습니다. 이상입니다.','학생, 보호자, 동료와 함께 {가치를} 실천하는 교사가 되겠습니다. 이상입니다.','{학생이} 교실 안에서 한 사람의 구성원으로 존중받도록 {가치를} 잃지 않는 교사가 되겠습니다. 이상입니다.'],
+  value:['학생 존중','전문성','협력','공감','책임감','공정함','성찰'],
+  ord:['첫째','둘째','셋째','넷째']
+};
+/* 받침에 따라 조사 고르기: jo('동규','이','가') */
+function jo(w,a,b){const c=String(w).trim().slice(-1).charCodeAt(0);if(c<0xAC00||c>0xD7A3)return w+a;const has=(c-0xAC00)%28!==0;
+  if(a==='으로'&&b==='로')return w+((has&&(c-0xAC00)%28!==8)?'으로':'로');return w+(has?a:b)}
+/* 문항에서 요구 항목(문제점·방안·자질·이유 등)과 개수를 읽는다 */
+function sbDemand(text){
+  const t=String(text||'');const N={'한':1,'두':2,'세':3,'네':4,'1':1,'2':2,'3':3,'4':4};
+  const nm=t.match(/(\d|한|두|세|네)\s*가지/);const n=nm?N[nm[1]]:2;
+  const KEYS=[['잘못된 점','diag'],['문제점','diag'],['문제','diag'],['특성','diag'],['자질','qual'],['역량','qual'],['전문성','qual'],['태도','qual'],['교직 태도','qual'],['장점','merit'],['방안','act'],['방법','act'],['노력','act'],['지원','act'],['대처','act'],['안내','act']];
+  const seen=[];const q=t.replace(/\s+/g,' ');
+  const re=/(잘못된 점|문제점|특성|자질|역량|전문성|교직 태도|태도|장점|지도 방안|대처 방안|해결 방안|방안|방법|노력|이유)/g;let m;
+  while((m=re.exec(q))){const w=m[1];if(w==='이유'){if(seen.length)seen[seen.length-1].why=true;continue}
+    const key=(KEYS.find(([k])=>w.includes(k))||[w,'act'])[1];if(!seen.some(s=>s.w===w||(s.key===key&&(s.w.includes(w)||w.includes(s.w)))))seen.push({w,key,why:false})}
+  if(!seen.length)seen.push({w:'방안',key:'act',why:false},);
+  return {n,items:seen.slice(0,3)}}
+/* 문항·제시문의 낱말과 맞는 정도로 추천 순서를 정한다 */
+function sbRank(list,text){const t=String(text||'');return list.map((x,i)=>({x,i,sc:(x.t||[]).reduce((a,w)=>a+(t.includes(w)?1:0),0)})).sort((a,b)=>b.sc-a.sc||a.i-b.i).map(o=>Object.assign({sc:o.sc},o.x))}
+function scriptView(main){
+  const LS='mj_script_';const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const P=pool();const start=S.scriptId&&byId(S.scriptId)?S.scriptId:(P[0]&&P[0].id);
+  main.innerHTML=`${dashHTML()}<h2>면접 대본 조합기</h2>
+  <p class="sub">어떤 문항이든 「두괄식 첫 문장 → 요구 항목별 핵심어와 풀이 → 근거 → 교직관 마무리」 틀에 낱말을 끼우면 답이 됩니다. 문항을 고르면 요구 항목을 읽고 맞는 낱말을 먼저 보여 줍니다. 낱말을 누른 순서대로 대본에 들어갑니다.</p>
+  <div class="grid2"><div>
+   <label for="sbq">문항</label><select id="sbq" style="width:100%;min-height:44px">${P.map(x=>`<option value="${x.id}" ${x.id===start?'selected':''}>${esc((x.kind==='예상'?'예상 ':x.y+' ')+x.lv+' '+x.ty+' · '+x.q.slice(0,46))}</option>`).join('')}<option value="__free">직접 입력한 문항</option></select>
+   <textarea id="sbfree" hidden style="min-height:80px;margin-top:6px" placeholder="문항과 제시문을 붙여 넣으세요. 예) 학부모 상담에서 드러난 문제점과 특수교사의 전문성 3가지를 말하시오."></textarea>
+   <div id="sbsheet" class="box" style="margin-top:8px;max-height:220px;overflow:auto;font-size:14px"></div>
+   <div class="row" style="margin-top:8px"><label style="margin:0">학생 이름</label><input id="sbname" style="max-width:9em" placeholder="학생"><label style="margin:0">개수</label><select id="sbn"><option>1</option><option selected>2</option><option>3</option></select></div>
+   <div id="sbdem" class="note"></div>
+   <div id="sbbank"></div>
+  </div><div>
+   <h3 style="margin:0 0 6px;font-size:17px">대본</h3>
+   <div class="row" style="margin:0 0 6px"><label style="margin:0">첫 문장</label><select id="sbopen">${SB.open.map((o,i)=>`<option value="${i}">${esc(o.replace(/\{[^}]+\}/g,'…').slice(0,26))}</option>`).join('')}</select><label style="margin:0">마무리</label><select id="sbclose">${SB.close.map((o,i)=>`<option value="${i}">${esc(o.replace(/\{[^}]+\}/g,'…').slice(0,22))}</option>`).join('')}</select><select id="sbval">${SB.value.map(v=>`<option>${v}</option>`).join('')}</select></div>
+   <textarea id="sbout" style="min-height:340px"></textarea>
+   <p class="note" id="sbstat"></p>
+   <div class="row"><button class="pri" id="sbsave">이 문항 답안 칸에 보내기</button><button id="sbcopy">복사</button><button id="sbreset">낱말 다시 고르기</button>${S.sample?'<button id="sbai">AI로 말투 다듬기</button>':''}</div>
+   <p class="note" id="sbmsg"></p>
+  </div></div>
+  <details class="fdet" style="margin-top:14px"><summary>전체 낱말판 보기(외워 두면 어떤 문항에도 씀)</summary><div id="sball"></div></details>`;
+  const $=id=>main.querySelector('#'+id);let pick=[],manual=false,dem=null;
+  const qtext=()=>{const v=$('sbq').value;if(v==='__free')return $('sbfree').value;const x=byId(v);return x?(x.q+'\n'+(x.p||'')+'\n'+(x.it||[]).join(' ')):''};
+  const name=()=>($('sbname').value.trim()||'학생');
+  const fill=s=>{const n=name();return s.replace(/\{학생이\}/g,jo(n,'이','가')).replace(/\{학생을\}/g,jo(n,'을','를')).replace(/\{학생의\}/g,n+'의').replace(/\{학생\}/g,n)};
+  const bankOf=key=>key==='diag'?SB.diag:key==='qual'?SB.qual:key==='merit'?SB.merit:SB.act;
+  const dtext=()=>{const v=$('sbq').value;if(v==='__free')return $('sbfree').value;const x=byId(v);return x?x.q+' '+(x.sub||[]).join(' '):''};
+  const renderBank=()=>{const t=qtext();dem=sbDemand(dtext());if(!manual)$('sbn').value=String(Math.min(3,dem.n));
+    $('sbdem').innerHTML=`읽어 낸 요구 항목: ${dem.items.map(d=>esc(d.w)+(d.why?'+이유':'')).join(' · ')} · 각 ${$('sbn').value}가지 <span class="sub">(틀리면 「직접 입력한 문항」에 요구 문장만 써 넣으세요)</span>`;
+    const sec=(title,list,slot)=>`<h3 style="margin:12px 0 4px;font-size:16px">${esc(title)}</h3><div class="chips">${list.map(x=>{const on=pick.findIndex(p=>p.slot===slot&&p.k===x.k);return `<button type="button" class="chip ${on>=0?'on':''}" data-slot="${slot}" data-k="${esc(x.k)}" title="${esc(fill(x.s))}">${on>=0?(on+1)+' ':''}${esc(x.k)}${x.sc?' ●':''}${x.g?` <span class="sub" style="margin:0;font-size:12px">${esc(x.g)}</span>`:''}</button>`}).join('')}</div>`;
+    $('sbbank').innerHTML=dem.items.map((d,i)=>sec(`${i+1}. ${d.why?jo(d.w,'과','와')+' 이유':d.w}`,sbRank(bankOf(d.key),t),'d'+i)).join('')+sec('근거(법령·이론·정책) — 한두 개면 충분',sbRank(SB.basis,t),'basis')+'<p class="note">● 표시는 이 문항의 낱말과 맞는 추천입니다. 낱말에 손가락을 대면 들어갈 문장이 보입니다.</p>';
+    $('sbbank').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const slot=b.dataset.slot,k=b.dataset.k;const i=pick.findIndex(p=>p.slot===slot&&p.k===k);if(i>=0)pick.splice(i,1);else pick.push({slot,k});renderBank();build()})};
+  const build=()=>{const n=+$('sbn').value;const t=qtext();const L=[];
+    const ws=dem.items.map(d=>d.why?jo(d.w,'과','와')+' 그 이유':d.w);const reqList=ws.map((w,i)=>i<ws.length-1?jo(w,'과','와'):w).join(' ');
+    const firstKeys=pick.filter(p=>p.slot!=='basis').slice(0,3).map(p=>p.k);
+    const kl=firstKeys.join(', ')||reqList;L.push(fill(SB.open[+$('sbopen').value]).replace('{요구목록을}',jo(reqList,'을','를')).replace('{요구목록}',reqList).replace('{n}',n).replace('{핵심어목록을}',jo(kl,'을','를')));
+    const basis=pick.filter(p=>p.slot==='basis').map(p=>SB.basis.find(b=>b.k===p.k)).filter(Boolean);let bi=0;
+    dem.items.forEach((d,i)=>{const sel=pick.filter(p=>p.slot==='d'+i).map(p=>bankOf(d.key).find(b=>b.k===p.k)).filter(Boolean).slice(0,n);
+      const head=i===0?'먼저':i===dem.items.length-1?'다음으로':'이어서';
+      if(!sel.length){L.push(`${head} ${d.w}입니다. (아래 낱말판에서 ${d.w} 낱말을 ${n}개 골라 주세요.)`);return}
+      L.push(`${head} ${d.why?jo(d.w,'과','와')+' 그 이유':d.w}입니다.`);
+      sel.forEach((x,j)=>{let line=d.key==='qual'?`${SB.ord[j]}, ${fill(x.s)}.`:`${SB.ord[j]}, ${x.k}입니다. ${fill(x.s)}.`;
+        if(basis[bi]&&(d.key==='act'||d.key==='qual')&&j===sel.length-1){line+=' '+basis[bi].s+'.';bi++}
+        L.push(line.replace(/\.\.+/g,'.'))})});
+    while(bi<basis.length){L.push('이는 '+basis[bi].s.replace(/^「/,'「')+'.');bi++}
+    L.push(fill(SB.close[+$('sbclose').value]).replace('{가치를}',jo($('sbval').value,'을','를')));
+    const out=L.join('\n');$('sbout').value=out;stat()};
+  const stat=()=>{const c=$('sbout').value.replace(/\s/g,'').length;const sec=Math.round(c/5);$('sbstat').textContent=`${c}자 · 말하면 약 ${Math.floor(sec/60)}분 ${sec%60}초(1초에 5글자 기준). 즉답형은 1분~1분 30초, 구상형 한 문항은 2~3분이 알맞습니다.`};
+  const showSheet=()=>{const v=$('sbq').value;$('sbfree').hidden=v!=='__free';const x=byId(v);$('sbsheet').innerHTML=x?`<b>${esc(x.q)}</b>${x.p?`<div style="white-space:pre-wrap;margin-top:6px">${esc(x.p)}</div>`:''}`:'<span class="sub">문항을 붙여 넣으면 요구 항목을 읽습니다.</span>';
+    const sv=get(LS+v);pick=[];manual=false;renderBank();if(sv){$('sbout').value=sv;stat();$('sbmsg').textContent='이 문항으로 전에 만든 대본을 불러왔습니다. 낱말을 다시 누르면 새로 짭니다.'}else{$('sbmsg').textContent='';build()}};
+  $('sbq').onchange=()=>{S.scriptId=$('sbq').value;showSheet()};$('sbfree').oninput=()=>{renderBank();build()};
+  ['sbname','sbopen','sbclose','sbval'].forEach(id=>$(id).addEventListener(id==='sbname'?'input':'change',()=>{renderBank();build()}));
+  $('sbn').onchange=()=>{manual=true;renderBank();build()};
+  $('sbout').oninput=stat;
+  $('sbreset').onclick=()=>{pick=[];renderBank();build()};
+  $('sbcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('sbout').value);$('sbmsg').textContent='복사했습니다.'}catch(e){$('sbout').select();$('sbmsg').textContent='글을 길게 눌러 복사하세요.'}};
+  $('sbsave').onclick=()=>{const v=$('sbq').value;put(LS+v,$('sbout').value);if(v==='__free'){$('sbmsg').textContent='저장했습니다(직접 입력한 문항은 답안 칸이 없어 이 화면에만 남습니다).';return}S.scriptId=v;S.wantPractice=v;$('sbmsg').textContent='저장했습니다. 기출 연습에서 이 문항을 열면 「조합한 대본 불러오기」가 보입니다.';setTimeout(()=>{location.hash='#practice'},700)};
+  if($('sbai'))$('sbai').onclick=async()=>{const b=$('sbai');b.disabled=true;$('sbmsg').textContent='AI가 말투를 다듬는 중…';
+    try{const g=await S.sample.json(`특수교사 임용 2차 면접 답변 대본을 소리 내어 말하기 좋게 다듬어 주세요. 규칙: 내용·순서·핵심어(첫째·둘째의 낱말)와 법령 이름은 그대로 두고, 문장을 짧게(한 문장 40자 안팎), 구어체 존댓말로, 같은 말 반복만 줄입니다. 새 주장이나 새 법령을 넣지 않습니다. 길이는 원래와 비슷하게.\n[문항]\n${qtext().slice(0,1500)}\n[대본]\n${$('sbout').value}\nJSON만: {"text":"다듬은 대본"}`,{modelTier:'default'});
+      if(g&&g.text){$('sbout').value=String(g.text);stat();$('sbmsg').textContent='다듬었습니다. 고칠 곳은 직접 고치세요.'}else $('sbmsg').textContent='다듬은 글을 받지 못했습니다.'}catch(e){$('sbmsg').textContent=aiErrMsg(e)}b.disabled=false;aiBadge&&aiBadge()};
+  $('sball').innerHTML=[['문제점 진단',SB.diag],['자질·태도와 이유',SB.qual],['실천 방안',SB.act],['근거',SB.basis],['장점',SB.merit]].map(([h,l])=>`<h3 style="margin:10px 0 4px;font-size:16px">${h}</h3><div class="scroll"><table>${l.map(x=>`<tr><th style="width:30%">${esc(x.k)}${x.g?`<div class="sub" style="margin:0;font-size:12px">${esc(x.g)}</div>`:''}</th><td>${esc(x.s.replace(/\{학생(이|을|의)?\}/g,(m,j)=>'학생'+(j||'')))}</td></tr>`).join('')}</table></div>`).join('')+`<h3 style="margin:10px 0 4px;font-size:16px">이어 주는 말</h3><p>먼저 · 다음으로 · 이어서 · 첫째·둘째·셋째 · 구체적으로 · 그 이유는 · 이를 통해 · 이는 ~에 근거합니다 · 이상입니다</p>`;
+  showSheet()}
+
 const views={
+ script(){scriptView(main)},
  demo(){demoView(main)},
  today(){if(PUB()&&!(S.db&&S.uid)){main.innerHTML=gateHTML();bindIntro();return}const P=pool().filter(x=>S.reg==='전체'||x.rg.includes(S.reg)||usesKice(S.reg));const x=P[today()%P.length];main.innerHTML=`${dashHTML()}<h2>오늘의 문제</h2><p class="sub">${S.reg==='전체'?'날마다 한 문제가 바뀝니다.':esc(S.reg)+' 응시자용 문제가 날마다 바뀝니다.'} 구상, 말하기, 정밀 채점 순서로 해 보세요.</p>${regCard(S.reg,true)}<div id="pv"></div>`;bindIntro();aiBadge();practice(x,main.querySelector('#pv'))},
  practice(){
@@ -1535,6 +1707,7 @@ const views={
   const nOwn=Q.filter(x=>x.kind==='기출'&&x.org!=='평가원').length;
   main.innerHTML=`<h2>기출 연습</h2><p class="sub">${S.reg==='전체'?'전체 지역':esc(S.reg)+' 응시자 기준'} ${L.length}문항 · 평가원 기출(2021~2026) ${Q.filter(x=>x.kind==='기출'&&x.org==='평가원').length}문항, 지역 자체 기출 ${nOwn}문항, 2027 지역별 예상 문제 ${EXP.length}문항. 위쪽 「내 응시 지역」을 고르면 그 지역에서 실제로 쓰는 문항이 먼저 나오고, 자체 출제 지역에서는 평가원 기출이 참고용으로 따로 묶입니다. 타이머도 그 지역의 문항당 시간으로 바뀝니다.</p>${regCard(S.reg,true)}<details class="fdet" ${innerWidth>860||Object.entries(f).some(([k,v])=>v!=='전체')?'open':''}><summary>조건 고르기 · 출처·연도·구분·유형·주제${Object.entries(f).filter(([k,v])=>v!=='전체').map(([k,v])=>' · '+v).join('')}</summary><div class="filters">${opt('kd',['지역 기출','평가원 기출','예상'])}${opt('y',[2027,2026,2025,2024,2023,2022,2021])}${opt('lv',['유·초특','초특','중특'])}${opt('ty',['구상형','즉답형'])}${opt('tp',TOPICS)}</div></details><div class="list">${L.map(x=>{const gn=gname(x);const hd=gn!==lastG?`<div class="grp">${esc(gn)}</div>`:'';lastG=gn;return hd+`<button class="card" data-id="${x.id}"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${x.y} ${esc(x.lv)}</span><span class="tag ${rel(x,r)[0]}">${esc(rel(x,r)[1])}</span><span class="tag g">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span></div><div class="qt">${esc(x.q)}</div>${mineOf(x.id)?`<div class="done">${mineOf(x.id).grade?'채점 완료':'답안 저장됨'}</div>`:''}</button>`}).join('')||'<div class="empty">조건에 맞는 문항이 없습니다.</div>'}</div><div id="pv" style="margin-top:22px"></div>`;
   main.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;f[k]=k==='y'&&v!=='전체'?+v:v;views.practice()});
+  if(S.wantPractice){const w=S.wantPractice;S.wantPractice=null;setTimeout(()=>{const c=main.querySelector(`.card[data-id="${w}"]`);if(c)c.click();else{const pv=main.querySelector('#pv');if(pv&&byId(w)){practice(byId(w),pv);pv.scrollIntoView({block:'start'})}}},50)}
   main.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const pv=main.querySelector('#pv');practice(byId(b.dataset.id),pv);pv.insertAdjacentHTML('afterbegin','<div class="row" style="margin:0 0 10px"><button id="tolist">문항 목록으로</button></div>');pv.querySelector('#tolist').onclick=()=>{clearInterval(timer);main.querySelector('.list').scrollIntoView({behavior:'smooth',block:'start'})};pv.scrollIntoView({behavior:'smooth',block:'start'})});
  },
  analysis(){
@@ -1778,7 +1951,7 @@ function gateHTML(){
   if(S.booting!==false&&c&&c.sid&&!S.loginErr)return `<section class="gatebox"><h2>2차 면접 연습실</h2><p class="sub">저장된 학번으로 들어가는 중입니다.</p></section>`;
   return `<section class="gatebox"><h2>학번으로 들어가기</h2><p class="sub">학번과 비밀번호로 들어오면 대시보드에서 모든 연습 메뉴를 쓸 수 있습니다. 처음 들어올 때 입력한 비밀번호가 내 비밀번호가 되고, 다음부터 같은 학번·비밀번호로 어느 기기에서나 들어옵니다.</p>${introHTML()}<p class="note" style="text-align:right"><a href="#admin">관리자(교수) 로그인</a></p></section>`;
 }
-const DASH_MENU=[['practice','기출 연습','연도·유형·주제별 기출과 예상 문제를 풀고 채점합니다'],['mock','실전 모의고사','지역 시행 방식대로 구상·답변 시간을 재며 봅니다'],['demo','수업실연 분석','카메라로 동선·시선·몸짓과 말을 분석합니다'],['five','5분 연습','짧은 시간에 한 문제씩 말해 봅니다'],['analysis','기출 분석','연도별 출제 주제와 흐름을 봅니다'],['region','지역별 2차 시험','시·도별 2차 시험 방법과 공고를 봅니다'],['others','다른 수험생 답','같은 문항의 다른 답안을 별칭으로 봅니다'],['data','답안 데이터','모은 답안으로 모범 답안 근거를 봅니다'],['rubric','평가 기준','요구 항목·영역별 채점 기준을 봅니다']];
+const DASH_MENU=[['practice','기출 연습','연도·유형·주제별 기출과 예상 문제를 풀고 채점합니다'],['mock','실전 모의고사','지역 시행 방식대로 구상·답변 시간을 재며 봅니다'],['demo','수업실연 분석','카메라로 동선·시선·몸짓과 말을 분석합니다'],['script','면접 대본 조합','낱말을 골라 어떤 문항에도 쓰는 답변 대본을 짭니다'],['five','5분 연습','짧은 시간에 한 문제씩 말해 봅니다'],['analysis','기출 분석','연도별 출제 주제와 흐름을 봅니다'],['region','지역별 2차 시험','시·도별 2차 시험 방법과 공고를 봅니다'],['others','다른 수험생 답','같은 문항의 다른 답안을 별칭으로 봅니다'],['data','답안 데이터','모은 답안으로 모범 답안 근거를 봅니다'],['rubric','평가 기준','요구 항목·영역별 채점 기준을 봅니다']];
 function dashHTML(){
   if(!PUB()||!(S.db&&S.uid))return '';
   const sidMask=S.cred?S.cred.sid.replace(/.(?=.{3})/g,'*'):'';
