@@ -491,7 +491,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1214-21';
+const APP_VER='판 1214-22';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -1903,19 +1903,38 @@ function setReg(r){S.reg=r;try{localStorage.setItem('mj_reg',r)}catch(e){};const
 function mockGen(items,m,r,host){
   const n=m&&m[1]?m[1]:items.length;const G=items.filter(x=>x.ty==='구상형'),J=items.filter(x=>x.ty!=='구상형');
   let seq=[...G,...J].slice(0,n);const G2=seq.filter(x=>x.ty==='구상형');
-  const evalSec=(m&&m[2]?m[2]:10)*60;const planSec=(m&&m[3]?m[3]:(r==='경기'?15:r==='서울'?10:Math.max(3,G2.length*3)))*60;
-  const two=r==='충북';const answers={};let left=planSec;clearInterval(timer);
-  host.innerHTML=`<div class="clock"><div><div class="ph">${esc(r)} 형식 · 구상실 · 구상형 ${G2.length}문항</div><div class="t" id="mt">${fmt(left)}</div></div><button class="pri" id="enter">평가실 입장</button></div><p class="note">평가실 ${evalSec/60}분 안에 ${seq.length}문항에 답합니다${two?'. 충북은 면접실 두 곳에서 각 절반씩 답합니다':''}. 즉답형은 평가실에서 처음 공개됩니다.${m&&m[3]?'':' 구상 시간은 공고 확정 전이라 문항당 약 3분으로 잡았습니다.'}</p><div style="display:grid;gap:14px;margin-top:14px">${G2.map(sheetHTML).join('')}</div>`;
-  timer=setInterval(()=>{left--;const t=host.querySelector('#mt');if(t)t.textContent=fmt(left);if(left<=0){clearInterval(timer);room(0)}},1000);
-  host.querySelector('#enter').onclick=()=>{clearInterval(timer);room(0)};
-  let pool2=null;
+  const evalDef=(m&&m[2]?m[2]:10)*60;const planDef=(m&&m[3]?m[3]:(r==='경기'?15:r==='서울'?10:Math.max(3,G2.length*3)))*60;
+  const two=r==='충북';const answers={};clearInterval(timer);
+  /* 시간은 학생이 직접 조절: 시작 전·진행 중 모두 1분 단위로 늘리고 줄일 수 있음 */
+  let planSec=planDef,evalSec=evalDef;try{const v=JSON.parse(localStorage.getItem('mj_mockt_'+r)||'null');if(v&&v.p>=0&&v.e>=60){planSec=v.p;evalSec=v.e}}catch(e){}
+  const keep=()=>{try{localStorage.setItem('mj_mockt_'+r,JSON.stringify({p:planSec,e:evalSec}))}catch(e){}};
+  let left=planSec,run=false;
+  const btn='style="min-height:40px;padding:6px 12px"';
+  host.innerHTML=`<div class="clock"><i class="cbar" id="mbar" style="width:100%"></i><div><div class="ph" id="mph">${esc(r)} 형식 · 구상실 · 구상형 ${G2.length}문항 · 시작 전</div><div class="t" id="mt">${fmt(left)}</div></div><div class="row" style="margin:0"><button class="pri" id="mstart">구상 시작</button><button id="mpause" hidden>일시정지</button><button id="enter">평가실 입장</button></div></div>
+  <div class="tset"><span>구상 시간</span><button ${btn} data-adj="p,-60">−1분</button><b id="vp">${Math.round(planSec/60)}분</b><button ${btn} data-adj="p,60">+1분</button><span style="margin-left:8px">평가실 시간</span><button ${btn} data-adj="e,-60">−1분</button><b id="ve">${Math.round(evalSec/60)}분</b><button ${btn} data-adj="e,60">+1분</button><button ${btn} id="mreset">공고 시간으로</button></div>
+  <p class="note">「구상 시작」을 누르면 구상형 문제가 공개되고 시간이 흐릅니다. 시간은 시작 전에도, 진행 중에도 1분씩 조절할 수 있고 일시정지할 수 있습니다. 평가실 ${Math.round(evalSec/60)}분 안에 ${seq.length}문항에 답합니다${two?'. 충북은 면접실 두 곳에서 각 절반씩 답합니다':''}. 즉답형은 평가실에서 처음 공개됩니다.${m&&m[3]?'':' 구상 시간은 공고 확정 전이라 문항당 약 3분으로 잡았습니다.'}</p>
+  <div id="msheets" hidden style="display:grid;gap:14px;margin-top:14px">${G2.map(sheetHTML).join('')}</div><div id="mwait" class="empty" style="margin-top:14px">구상형 문제는 「구상 시작」을 누르면 보입니다.</div>`;
+  const $=id=>host.querySelector('#'+id);
+  const draw=()=>{const t=$('mt');if(t)t.textContent=fmt(left);const bar=$('mbar');if(bar)bar.style.width=Math.max(0,Math.min(100,left/Math.max(1,planSec)*100))+'%';$('vp').textContent=Math.round(planSec/60)+'분';$('ve').textContent=Math.round(evalSec/60)+'분'};
+  const tick=()=>{left--;draw();if(left<=0){clearInterval(timer);room(0)}};
+  const startPlan=()=>{run=true;$('msheets').hidden=false;$('msheets').style.display='grid';$('mwait').hidden=true;$('mstart').hidden=true;$('mpause').hidden=false;$('mpause').textContent='일시정지';$('mph').textContent=`${r} 형식 · 구상실 · 구상형 ${G2.length}문항 · 진행 중`;clearInterval(timer);timer=setInterval(tick,1000)};
+  $('mstart').onclick=startPlan;
+  $('mpause').onclick=()=>{if(run){clearInterval(timer);run=false;$('mpause').textContent='다시 시작';$('mph').textContent=`${r} 형식 · 구상실 · 일시정지`}else{run=true;$('mpause').textContent='일시정지';$('mph').textContent=`${r} 형식 · 구상실 · 진행 중`;clearInterval(timer);timer=setInterval(tick,1000)}};
+  host.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.adj.split(',');const v=+d;
+    if(k==='p'){planSec=Math.max(0,Math.min(3600,planSec+v));left=Math.max(0,Math.min(3600,left+v))}else{evalSec=Math.max(60,Math.min(3600,evalSec+v))}keep();draw()});
+  $('mreset').onclick=()=>{const used=planSec-left;planSec=planDef;evalSec=evalDef;left=Math.max(0,planSec-used);keep();draw()};
+  $('enter').onclick=()=>{clearInterval(timer);room(0)};
+  let pool2=null,poolMax=0;
   function room(i){clearInterval(timer);if(i>=seq.length)return result();const x=seq[i];
-    if(pool2===null||(two&&i===Math.ceil(seq.length/2)))pool2=two?evalSec/2:evalSec;let t=pool2;
+    if(pool2===null||(two&&i===Math.ceil(seq.length/2))){pool2=two?Math.round(evalSec/2):evalSec;poolMax=pool2}let t=pool2,on=true;
     const rn=two?(i<Math.ceil(seq.length/2)?'1면접실':'2면접실'):'평가실';
-    host.innerHTML=`<p class="sub">${esc(r)} 형식 · ${rn} · ${i+1}/${seq.length} · ${esc(x.ty)}${x.ty==='즉답형'?' (지금 공개)':''}</p><div class="grid2"><div>${sheetHTML(x)}</div><div><div class="clock"><div><div class="ph">남은 평가 시간</div><div class="t" id="mt">${fmt(t)}</div></div><button class="pri" id="nx">${i+1<seq.length?'다음 문항':'면접 종료'}</button></div><textarea id="ma" style="margin-top:12px" placeholder="답변을 말하며 적거나 받아쓰세요."></textarea></div></div>`;
-    timer=setInterval(()=>{t--;pool2=t;const e=host.querySelector('#mt');if(e)e.textContent=fmt(t);host.querySelector('.clock').classList.toggle('over',t<0)},1000);
+    host.innerHTML=`<p class="sub">${esc(r)} 형식 · ${rn} · ${i+1}/${seq.length} · ${esc(x.ty)}${x.ty==='즉답형'?' (지금 공개)':''}</p><div class="grid2"><div>${sheetHTML(x)}</div><div><div class="clock"><div><div class="ph" id="rph">남은 평가 시간</div><div class="t" id="mt">${fmt(t)}</div></div><div class="row" style="margin:0"><button id="rpause">일시정지</button><button class="pri" id="nx">${i+1<seq.length?'다음 문항':'면접 종료'}</button></div></div><div class="tset"><span>남은 시간 조절</span><button ${btn} data-radj="-60">−1분</button><button ${btn} data-radj="60">+1분</button></div><textarea id="ma" style="margin-top:12px" placeholder="답변을 말하며 적거나 받아쓰세요."></textarea></div></div>`;
+    const tk=()=>{t--;pool2=t;const e=host.querySelector('#mt');if(e)e.textContent=fmt(t);const c=host.querySelector('.clock');if(c)c.classList.toggle('over',t<0)};
+    timer=setInterval(tk,1000);
+    host.querySelector('#rpause').onclick=()=>{const b=host.querySelector('#rpause');if(on){clearInterval(timer);on=false;b.textContent='다시 시작';host.querySelector('#rph').textContent='일시정지'}else{on=true;b.textContent='일시정지';host.querySelector('#rph').textContent='남은 평가 시간';clearInterval(timer);timer=setInterval(tk,1000)}};
+    host.querySelectorAll('[data-radj]').forEach(b=>b.onclick=()=>{t=Math.max(0,t+(+b.dataset.radj));pool2=t;host.querySelector('#mt').textContent=fmt(t)});
     host.querySelector('#nx').onclick=()=>{answers[x.id]=host.querySelector('#ma').value;room(i+1)};}
-  function result(){seq.forEach(x=>{const t=(answers[x.id]||'').trim();if(t.replace(/\s/g,'').length>=20)saveAnswer(x.id,t,null)});host.innerHTML=`<h2 style="font-size:20px">결과</h2>${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><p class="q" style="font-size:16px;margin:0 0 8px">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));}
+  function result(){clearInterval(timer);seq.forEach(x=>{const t=(answers[x.id]||'').trim();if(t.replace(/\s/g,'').length>=20)saveAnswer(x.id,t,null)});host.innerHTML=`<h2 style="font-size:20px">결과</h2>${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><p class="q" style="font-size:16px;margin:0 0 8px">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));}
   host.scrollIntoView({behavior:'smooth',block:'start'});
 }
 (function(){const set=t=>{document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('theme');if(b)b.textContent=t==='dark'?'밝게':'어둡게'};let t='light';try{t=localStorage.getItem('mj_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}set(t);document.addEventListener('click',e=>{if(e.target&&e.target.id==='theme'){t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';set(t);try{localStorage.setItem('mj_theme',t)}catch(e){}}})})();
