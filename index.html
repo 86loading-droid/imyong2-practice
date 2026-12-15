@@ -109,6 +109,7 @@ body.gate #nav,body.gate .badge,body.gate .fbfab{display:none}
 .grp{grid-column:1/-1;font-weight:700;font-size:16px;margin:14px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--board)}.grp small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
 .vbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:var(--paper)}.vbox h3{margin:0 0 6px;font-size:17px}
 .vbox video{width:100%;max-height:260px;border-radius:10px;background:#000;margin-top:10px}
+.hwth{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.hwth figure{position:relative;margin:0;width:92px}.hwth img{width:92px;height:118px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;cursor:zoom-in}.hwth button{position:absolute;top:3px;right:3px;min-height:0;padding:0 7px;font-size:13px;line-height:22px;border-radius:11px}.hwbig{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:60;padding:12px}.hwbig img{max-width:100%;max-height:100%;border-radius:6px}
 .scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}.scenes figure{margin:0;font-size:13px}.scenes img{width:100%;border-radius:8px;display:block}.scenes figcaption{margin-top:4px;color:var(--mute)}
 .meter{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}.meter div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.meter b{display:block;font-size:20px}.meter span{font-size:13px;color:var(--mute)}
 .tset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px}.tset>span{color:var(--mute)}
@@ -497,7 +498,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1215-23';
+const APP_VER='판 1216-24';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -527,6 +528,7 @@ function practice(x,host,opts={}){
     ${(()=>{let v=null;try{v=localStorage.getItem('mj_script_'+x.id)}catch(e){}return v?`<div class="row" style="margin:0 0 6px"><button type="button" id="sbload">조합한 대본 불러오기</button><span class="sub" style="margin:0">면접 대본 조합에서 짠 대본을 답안 칸에 넣습니다</span></div>`:`<p class="note" style="margin:0 0 6px"><a href="#script" data-sbid="${x.id}" class="sblink">면접 대본 조합으로 이 문항 대본 짜기</a></p>`})()}
     <textarea id="ans" placeholder="말하기 버튼으로 받아쓰거나 직접 입력하세요. 두괄식으로, 요구 항목 순서대로 말하는 연습을 합니다.">${esc(prev?prev.text:'')}</textarea>
     <div class="partial" id="pt"></div>
+    <div class="hwbox" id="hw"><div class="row" style="margin:6px 0 0"><label class="btn">손글씨 풀이 촬영<input type="file" accept="image/*" capture="environment" id="hwc" hidden></label><label class="btn">사진 넣기<input type="file" accept="image/*" multiple id="hwf" hidden></label><button class="pri" id="hwgo" hidden>글자로 옮기기</button></div><p class="note" id="hwm" style="margin:4px 0 0">종이에 손으로 쓴 풀이를 찍거나 사진을 넣으면 AI가 글자로 옮겨 답안 칸에 넣습니다. 한 번에 4장까지, AI 1회로 셉니다. 사진은 글자로 옮기는 데만 쓰고 저장하지 않습니다.</p><div class="hwth" id="hwth"></div></div>
     <div class="row"><button class="mic" id="mic" hidden>말하기(받아쓰기)</button><button class="pri" id="grade">정밀 채점</button><button id="tabtn">텍스트 분석</button><span class="sub" id="cnt" style="margin:0"></span></div>
     <div id="res"></div>
     <div class="vbox mbox" id="mb"><h3>모범 답안</h3><div id="mview"></div>
@@ -567,10 +569,38 @@ function practice(x,host,opts={}){
   $('grade').onclick=()=>grade(x,ans.value,$('res'),$('grade'),()=>{$('s2').classList.remove('on');$('s1').classList.remove('on');$('s3').classList.add('on');$('s4').classList.add('on')});
   $('s4').onclick=()=>{const mb=$('mb');if(mb)mb.scrollIntoView({behavior:'smooth',block:'start'})};
   if(prev&&prev.grade)$('res').innerHTML=gradeHTML(prev.grade,x);
+  bindHand(x,host,ans,cnt);
   bindVideo(x,host,ans);
   bindModel(x,host);
   const st=statOf(x.id);if(st.graded){const top=st.miss.filter(m=>m.rate>=30).slice(0,2);$('hint').innerHTML=`<div class="hint">이 문항 데이터: ${st.n}명 답변 · AI 평균 ${st.avg}점${top.length?` · 자주 놓친 항목: ${top.map(m=>esc(m.k)+' ('+m.rate+'%)').join(', ')}`:''}</div>`}
   renderOthers(x,$('oth'));
+}
+/* 손글씨 풀이 사진 → 글자로 옮겨 답안 칸에 넣기 */
+function bindHand(x,host,ans,cnt){
+  const $=id=>host.querySelector('#'+id);let pics=[];const urls=[];
+  const shrink=async f=>{try{const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(b=>ok(b||f),'image/jpeg',0.85))}catch(e){return f}};
+  const draw=()=>{urls.splice(0).forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});
+    $('hwth').innerHTML=pics.map((b,i)=>{const u=URL.createObjectURL(b);urls.push(u);return `<figure><img src="${u}" alt="손글씨 풀이 사진 ${i+1}" data-hwz="${i}"><button type="button" data-hwx="${i}" aria-label="사진 ${i+1} 빼기">×</button></figure>`}).join('');
+    $('hwgo').hidden=!pics.length;
+    $('hwth').querySelectorAll('[data-hwx]').forEach(b=>b.onclick=()=>{pics.splice(+b.dataset.hwx,1);draw()});
+    $('hwth').querySelectorAll('[data-hwz]').forEach(im=>im.onclick=()=>{const d=document.createElement('div');d.className='hwbig';d.innerHTML=`<img src="${im.src}" alt="크게 보기">`;d.onclick=()=>d.remove();document.body.appendChild(d)})};
+  const add=async files=>{const m=$('hwm');let skip=0;for(const f of [...files]){if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||'')){skip++;continue}if(pics.length>=4){skip++;continue}pics.push(await shrink(f))}
+    draw();if(skip)m.textContent=pics.length>=4?'사진은 한 번에 4장까지 넣을 수 있습니다. 먼저 글자로 옮긴 뒤 나머지를 넣으세요.':'사진 파일만 넣을 수 있습니다.';else m.textContent=`사진 ${pics.length}장. 순서대로 옮깁니다. 사진을 누르면 크게 보고, ×로 뺄 수 있습니다.`};
+  $('hwc').onchange=e=>{add(e.target.files);e.target.value=''};$('hwf').onchange=e=>{add(e.target.files);e.target.value=''};
+  $('hwgo').onclick=async()=>{const m=$('hwm'),b=$('hwgo');
+    if(!S.sample){m.textContent=PUB()?'로그인하면 손글씨를 글자로 옮길 수 있습니다.':'AI를 쓸 수 없는 화면입니다. 답안 칸에 직접 입력하세요.';return}
+    b.disabled=true;b.textContent='옮기는 중…';m.textContent='손글씨를 읽고 있습니다. 10~30초 걸립니다.';
+    const prompt=`첨부한 사진 ${pics.length}장은 특수교사 임용 2차 면접을 준비하는 학생이 종이에 손으로 쓴 답안(풀이)입니다. 사진 순서대로 손글씨를 글자로 옮기세요.
+문항: ${x.q.slice(0,600)}
+규칙: 학생이 쓴 내용을 고치거나 요약하거나 덧붙이지 말고 쓴 그대로 옮깁니다. 맞춤법도 고치지 않습니다. 줄바꿈과 번호(1, ①, 첫째 등)는 살립니다. 지운 줄(두 줄 긋기)은 빼고, 화살표나 끼워 넣은 글은 들어갈 자리에 넣습니다. 읽을 수 없는 글자는 (안 보임)으로 씁니다. 문항지 인쇄 글자는 옮기지 않습니다. 손글씨가 없으면 text를 빈 문자열로 둡니다.
+JSON만 답하세요: {"text":"옮겨 쓴 답안","unclear":읽을 수 없던 곳 개수(숫자)}`;
+    try{const g=await S.sample.json(prompt,{modelTier:'default',images:pics});const t=String(g&&g.text||'').trim();
+      if(!t){m.textContent='사진에서 손글씨를 찾지 못했습니다. 밝은 곳에서 종이 전체가 화면에 꽉 차게 다시 찍어 보세요.';return}
+      ans.value=ans.value.trim()?ans.value.replace(/\s+$/,'')+'\n\n'+t:t;ans.dispatchEvent(new Event('input'));cnt();
+      const u=+(g&&g.unclear)||((t.match(/\(안 보임\)/g)||[]).length);
+      m.textContent=`답안 칸에 ${t.replace(/\s/g,'').length}자를 넣었습니다.${u?` 읽지 못한 곳 ${u}군데는 (안 보임)으로 표시했으니 사진을 보며 고쳐 쓰세요.`:' 사진과 비교해 틀린 글자를 고친 뒤 채점하세요.'}`;ans.scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(e){m.textContent=typeof aiErrMsg==='function'?aiErrMsg(e):'글자로 옮기지 못했습니다. 잠시 뒤 다시 눌러 주세요.'}
+    finally{b.disabled=false;b.textContent='글자로 옮기기'}};
 }
 function statOf(id){
   const all=[...S.others];if(S.uid&&!all.find(o=>o.uid===S.uid))all.push({uid:S.uid,nick:S.nick,items:S.mine});if(!S.db)all.push({uid:'me',nick:S.nick,items:S.local});
