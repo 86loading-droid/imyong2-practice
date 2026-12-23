@@ -545,7 +545,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1221-27';
+const APP_VER='판 1223-28';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -1006,8 +1006,8 @@ function bindModel(x,host){
   const open=t=>{$('mform').hidden=false;$('mta').value=t!=null?t:((modelOf(x.id)||{}).text||'');$('mnote').value='';$('mmsg').textContent='';$('mta').focus()};
   $('medit').onclick=()=>open();
   $('mevid').onclick=async()=>{const b=$('mevid');b.disabled=true;const say=t=>{$('mevm').textContent=t};
-    try{const r=await evidenceRun(x,say);say(r.keep?`분석을 기록했습니다. 새 초안(${r.self}점)이 지금 모범 답안보다 낮아 모범 답안은 그대로 두었습니다.`:`답안 ${r.n}개를 근거로 모범 답안을 갱신했습니다${r.self!=null?` · 모범 답안 AI 점수 ${r.self}점(수험생 최고 ${r.best}점)`:''}.`);draw()}
-    catch(e){say(e&&e.code==='few'?`채점된 답안이 3개 이상 있어야 합니다(지금 ${e.n}개).`:e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 뒤 다시 눌러 주세요.':'분석을 받지 못했습니다. 다시 눌러 주세요.')}finally{b.disabled=false}};
+    try{const r=await evidenceRun(x,say);say(r.keep?`분석을 기록했습니다. 새 초안(${r.self}점)이 지금 모범 답안${r.oldSelf!=null?`(${r.oldSelf}점)`:''}보다 낮아 모범 답안은 그대로 두었습니다.`:`${r.n>=3?`답안 ${r.n}개를 근거로`:r.n?`요구 항목·채점 기준과 채점 답안 ${r.n}개를 근거로`:'요구 항목·출제 의도·채점 기준을 근거로'} 모범 답안을 갱신했습니다${r.self!=null?` · 모범 답안 AI 점수 ${r.self}점${r.oldSelf!=null?`(이전 ${r.oldSelf}점)`:''}${r.best!=null?` · 수험생 최고 ${r.best}점`:''}`:''}.`);draw()}
+    catch(e){say(e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 뒤 다시 눌러 주세요.':'분석을 받지 못했습니다. 다시 눌러 주세요.')}finally{b.disabled=false}};
   $('mcancel').onclick=()=>{$('mform').hidden=true};
   $('mai').onclick=async()=>{const b=$('mai');b.disabled=true;open($('mta').value||'');$('mmsg').textContent='AI 초안을 쓰고 있습니다…';
     const sec=tf(x)[1];
@@ -1038,7 +1038,7 @@ const insOf=id=>(S.ins&&S.ins[id])||S.local['i_'+id]||null;
 const strength=n=>n>=20?['높음','own']:n>=8?['보통','']:['낮음','g'];
 function evidenceHTML(x){
   const m=modelOf(x.id),I=insOf(x.id),st=statOf(x.id);
-  if(!I&&!(m&&m.evidence))return st.graded>=3&&S.sample?`<div class="hint">채점된 답안 ${st.graded}개가 모였습니다. 「답안 근거 분석」을 누르면 상위·하위 답안을 비교해 모범 답안에 근거를 붙입니다.</div>`:'';
+  if(!I&&!(m&&m.evidence))return S.sample?`<div class="hint">${st.graded>=3?`채점된 답안 ${st.graded}개가 모였습니다. 「답안 근거 분석」을 누르면 상위·하위 답안을 비교해 모범 답안에 근거를 붙입니다.`:`「답안 근거 분석」을 누르면 요구 항목·출제 의도·채점 기준으로 모범 답안을 점검하고 문장마다 근거를 붙입니다${st.graded?`(채점 답안 ${st.graded}개 참고)`:''}. 채점 답안이 3개 이상 모이면 상위·하위 답안 비교까지 합니다.`}</div>`:'';
   const bn=(m&&m.basisN)||(I&&I.basisN)||0;const [sw,cls]=strength(bn);const fresh=st.graded-(I?I.basisN||0:0);
   let h=`<div class="evid" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><div class="row" style="margin-top:0;gap:6px"><span class="tag ${cls}">근거 강도 ${sw}</span><span class="sub" style="margin:0">채점 답안 ${bn}개 분석${I&&I.updated?' · '+new Date(I.updated).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}${m&&m.selfScore!=null?` · 모범 답안 AI 점수 ${m.selfScore}점`:''}${I&&I.best!=null?` (수험생 최고 ${I.best}점)`:''}</span></div>`;
   if(fresh>=3)h+=`<div class="hint" style="margin:8px 0">분석 뒤 새로 채점된 답안이 ${fresh}개 있습니다. 「답안 근거 분석」으로 다시 갱신하세요.</div>`;
@@ -1057,13 +1057,14 @@ async function evidenceRun(x,say){
   const st=statOf(x.id);const rows=st.rows.map(r=>({nick:r.o.nick,a:r.a,s:scoreOf(r.a.grade)})).filter(r=>r.s!=null&&r.a.text);
   /* 같은 수험생이 다시 푼 이전 답도 근거로 씀(점수가 있을 때) */
   st.rows.forEach(r=>(Array.isArray(r.a.prev)?r.a.prev:[]).forEach(p=>{if(p&&p.text&&p.score!=null)rows.push({nick:r.o.nick,a:{text:p.text},s:p.score,prev:true})}));
-  if(rows.length<3)throw {code:'few',n:rows.length};
+  /* 채점 답안이 적어도 실행: 0~2개면 요구 항목·채점 기준·출제 의도로 모범 답안을 점검하고, 있는 답안은 참고로만 씀 */
+  const fewMode=rows.length<3;
   rows.sort((a,b)=>b.s-a.s);
-  const nTop=Math.min(8,Math.max(2,Math.round(rows.length*0.3))),top=rows.slice(0,nTop),rest=rows.slice(nTop),low=rest.slice(-Math.min(6,Math.max(1,rest.length)));
-  say(`상위 답안 ${top.length}개와 하위 답안 ${low.length}개를 비교하는 중…`);
+  const nTop=fewMode?rows.length:Math.min(8,Math.max(2,Math.round(rows.length*0.3))),top=rows.slice(0,nTop),rest=rows.slice(nTop),low=fewMode?[]:rest.slice(-Math.min(6,Math.max(1,rest.length)));
+  say(fewMode?`채점 답안 ${rows.length}개와 요구 항목·채점 기준으로 모범 답안을 점검하는 중…`:`상위 답안 ${top.length}개와 하위 답안 ${low.length}개를 비교하는 중…`);
   /* 용어: 상위·하위에 쓴 비율 */
   const termSet=r=>new Set(ta(r.a.text,x).terms);const tT=top.map(termSet),tL=low.map(termSet);const allT=new Set([...tT,...tL].flatMap(s=>[...s]));
-  const terms=[...allT].map(w=>({w,top:Math.round(tT.filter(s=>s.has(w)).length/tT.length*100),low:tL.length?Math.round(tL.filter(s=>s.has(w)).length/tL.length*100):0})).filter(t=>t.top-t.low>=20).sort((a,b)=>(b.top-b.low)-(a.top-a.low));
+  const terms=!tT.length?[]:[...allT].map(w=>({w,top:Math.round(tT.filter(s=>s.has(w)).length/tT.length*100),low:tL.length?Math.round(tL.filter(s=>s.has(w)).length/tL.length*100):0})).filter(t=>t.top-t.low>=20).sort((a,b)=>(b.top-b.low)-(a.top-a.low));
   /* 요구 항목 충족률 */
   const ir={};st.rows.forEach(r=>{const g=r.a.grade;(g&&Array.isArray(g.items)?g.items:[]).forEach(i=>{ir[i.name]=ir[i.name]||{n:0,ok:0};ir[i.name].n++;if(i.verdict==='적절')ir[i.name].ok++})});
   const itemRates=x.it.map(k=>{const v=ir[k]||Object.entries(ir).find(([n])=>n.includes(k.slice(0,6))||k.includes(n.slice(0,6)))?.[1];return {k,ok:v&&v.n?Math.round(v.ok/v.n*100):null}}).filter(r=>r.ok!=null);
@@ -1075,9 +1076,9 @@ async function evidenceRun(x,say){
 ${x.sub?'[세부 질문] '+x.sub.join(' / '):''}
 [요구 항목] ${x.it.map((s,i)=>(i+1)+'. '+s).join(' / ')}
 [요구 항목별 수험생 충족률] ${itemRates.map(r=>r.k+' '+r.ok+'%').join(', ')||'(없음)'}
-[상위 답안(AI 점수 순)]
+${fewMode?'[주의] 채점된 수험생 답안이 '+rows.length+'개뿐입니다. 답안 비교 대신 요구 항목·출제 의도·채점 영역 기준으로 모범 답안을 점검하고 보완하세요. 근거 종류는 「요구 항목 충족」, 「자주 놓친 항목 보완」, 「교육과정·법령·지침」을 주로 쓰고, 수험생 답안은 참고로만 씁니다.\n':''}[상위 답안(AI 점수 순)]${top.length?'':' (없음)'}
 ${top.map((r,i)=>`A${i+1} (${r.s}점): ${cut(r.a.text)}`).join('\n')}
-[하위 답안]
+[하위 답안]${low.length?'':' (없음)'}
 ${low.map((r,i)=>`B${i+1} (${r.s}점): ${cut(r.a.text)}`).join('\n')}
 ${old&&old.text?'[지금 모범 답안] '+old.text:''}
 할 일:
@@ -1098,10 +1099,11 @@ ${old&&old.text?'[지금 모범 답안] '+old.text:''}
   const text=evidence.map(e=>e.s).join(' ');
   say('새 모범 답안을 같은 기준으로 채점해 확인하는 중…');
   let self=null;try{const sg=await gradeCore(x,text);self=scoreOf(sg)}catch(e){}
-  const oldSelf=old&&old.selfScore!=null?old.selfScore:null;
+  let oldSelf=old&&old.selfScore!=null?old.selfScore:null;
+  if(old&&old.text&&oldSelf==null&&self!=null){say('지금 모범 답안도 같은 기준으로 채점해 비교하는 중…');try{oldSelf=scoreOf(await gradeCore(x,old.text))}catch(e){}}
   /* 새 답안이 기존보다 낮으면 바꾸지 않고 분석만 기록 */
   const keep=old&&old.text&&self!=null&&oldSelf!=null&&self<oldSelf-2;
-  const best=rows[0].s,avg=st.avg;
+  const best=rows.length?rows[0].s:null,avg=st.avg;
   const I0=insOf(x.id)||{};
   const log=[{at:Date.now(),n:rows.length,avg,self,kept:!!keep,sum:String(g.summary||'').slice(0,160)},...(Array.isArray(I0.log)?I0.log:[])].slice(0,20);
   const ins={qid:x.id,n:st.n,graded:st.graded,basisN:st.graded,avg,best,nTop:top.length,nLow:low.length,itemRates,elements,pitfalls,terms:terms.slice(0,12),updated:Date.now(),by:S.nick,log};
@@ -1112,7 +1114,7 @@ ${old&&old.text?'[지금 모범 답안] '+old.text:''}
     let ok=false;if(S.db&&S.uid){try{await S.db.doc('models/'+x.id).set(Object.assign({uid:S.uid},rec));S.models=S.models||{};S.models[x.id]=Object.assign({uid:S.uid},rec);ok=true}catch(e){}}
     if(!ok){S.local['m_'+x.id]=rec;saveLocal()}
   }
-  return {self,best,keep,n:rows.length};
+  return {self,best,keep,n:rows.length,oldSelf};
 }
 function bindVideo(x,host,ans){
   const $=id=>host.querySelector('#'+id);let shots=[],dur=0,au=null,url=null;
@@ -1481,6 +1483,58 @@ function grade(R){
 return {analyze,voiceFeat,grade,framesFeat};
 })();
 
+/* 큰 영상(1~2GB)에서도 소리만 8kHz로 꺼냄: mp4·mov의 소리 트랙 위치만 읽고(파일 전체를 메모리에 올리지 않음) AudioDecoder로 풂 */
+async function mp4Audio8k(file,onP,maxSec){
+  maxSec=maxSec||1800;if(!window.AudioDecoder||!file||!file.slice)return null;
+  const str=(dv,p)=>String.fromCharCode(dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2),dv.getUint8(p+3));
+  let off=0,moov=null,guard=0;
+  while(off+8<=file.size&&guard++<4000){const h=new DataView(await file.slice(off,off+16).arrayBuffer());let sz=h.getUint32(0);const ty=str(h,4);
+    if(sz===1)sz=Number(h.getBigUint64(8));else if(sz===0)sz=file.size-off;if(sz<8)return null;if(ty==='moov'){moov={off,sz};break}off+=sz}
+  if(!moov||moov.sz>300e6)return null;
+  const mv=new DataView(await file.slice(moov.off,moov.off+moov.sz).arrayBuffer());
+  const kids=(s,e)=>{const a=[];let p=s;while(p+8<=e){let z=mv.getUint32(p);const t=str(mv,p+4);let hs=8;if(z===1){z=Number(mv.getBigUint64(p+8));hs=16}else if(z===0)z=e-p;if(z<8||p+z>e)break;a.push({t,s:p+hs,e:p+z});p+=z}return a};
+  const one=(b,t)=>kids(b.s,b.e).find(k=>k.t===t);
+  let tk=null;
+  for(const tr of kids(8,moov.sz).filter(k=>k.t==='trak')){const md=one(tr,'mdia');if(!md)continue;const hd=one(md,'hdlr');if(!hd||str(mv,hd.s+8)!=='soun')continue;tk={tr,md};break}
+  if(!tk)return null;
+  const mdhd=one(tk.md,'mdhd');const ts=mv.getUint8(mdhd.s)===1?mv.getUint32(mdhd.s+20):mv.getUint32(mdhd.s+12);
+  const stbl=one(one(tk.md,'minf')||{s:0,e:0},'stbl');if(!stbl)return null;
+  const B=t=>one(stbl,t);const stsd=B('stsd'),stsz=B('stsz'),stsc=B('stsc'),stts=B('stts'),stco=B('stco')||B('co64');if(!stsd||!stsz||!stsc||!stts||!stco)return null;
+  const es=stsd.s+8;const etype=str(mv,es+4);if(etype!=='mp4a')return null;
+  const ver=mv.getUint16(es+16);const ch=mv.getUint16(es+24)||1;let sr=mv.getUint32(es+32)>>>16;
+  /* esds 찾기(QuickTime은 wave 상자 안에 있음) */
+  let ep=-1;const eEnd=es+mv.getUint32(es);for(let p=es+36+(ver===1?16:ver===2?36:0);p+8<=eEnd;p++){if(str(mv,p)==='esds'){ep=p+4;break}}if(ep<0)return null;
+  let p=ep+4;const len=()=>{let n=0;for(let i=0;i<4;i++){const b=mv.getUint8(p++);n=(n<<7)|(b&127);if(!(b&128))break}return n};
+  let asc=null;
+  if(mv.getUint8(p++)===3){len();p+=2;const fl=mv.getUint8(p++);if(fl&128)p+=2;if(fl&64)p+=1+mv.getUint8(p);if(fl&32)p+=2;
+    if(mv.getUint8(p++)===4){len();p+=13;if(mv.getUint8(p++)===5){const n=len();asc=new Uint8Array(mv.buffer.slice(p,p+n))}}}
+  if(!asc||!asc.length)return null;
+  const aot=asc[0]>>3;const fi=((asc[0]&7)<<1)|(asc[1]>>7);const SRS=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];if(SRS[fi])sr=SRS[fi];
+  const cfg={codec:'mp4a.40.'+(aot||2),sampleRate:sr,numberOfChannels:ch,description:asc};
+  try{const s=await AudioDecoder.isConfigSupported(cfg);if(!s||!s.supported)return null}catch(e){return null}
+  /* 표본 크기·위치·시각 */
+  const fixed=mv.getUint32(stsz.s+4),ns=mv.getUint32(stsz.s+8);const size=i=>fixed||mv.getUint32(stsz.s+12+i*4);
+  const nc=mv.getUint32(stco.s+4),c64=str(mv,stco.s-4)==='co64';const coff=i=>c64?Number(mv.getBigUint64(stco.s+8+i*8)):mv.getUint32(stco.s+8+i*4);
+  const sce=mv.getUint32(stsc.s+4);const SC=[];for(let i=0;i<sce;i++)SC.push([mv.getUint32(stsc.s+8+i*12),mv.getUint32(stsc.s+12+i*12)]);
+  const tte=mv.getUint32(stts.s+4);const TT=[];for(let i=0;i<tte;i++)TT.push([mv.getUint32(stts.s+8+i*8),mv.getUint32(stts.s+12+i*8)]);
+  const lim=Math.min(ns,Math.ceil(maxSec*sr/1024)+2);
+  const S=[];{let si=0,k=0;for(let c=0;c<nc&&si<lim;c++){while(k+1<SC.length&&SC[k+1][0]<=c+1)k++;let o=coff(c);for(let j=0;j<SC[k][1]&&si<lim;j++){const z=size(si);S.push([o,z]);o+=z;si++}}}
+  {let si=0,t=0;for(const [n,d] of TT){for(let j=0;j<n&&si<S.length;j++){S[si][2]=t;t+=d;si++}}}
+  /* 풀어서 8kHz로 줄이기 */
+  const out=new Float32Array(Math.ceil(Math.min(maxSec,(S.length*1024)/sr+2)*8000));let w=0,acc=0,cnt=0;const step=sr/8000;let ph=0;let err=null;
+  const dec=new AudioDecoder({output:ad=>{try{const n=ad.numberOfFrames;const buf=new Float32Array(n);ad.copyTo(buf,{planeIndex:0,format:'f32-planar'});
+      for(let i=0;i<n;i++){acc+=buf[i];cnt++;ph+=1;if(ph>=step){ph-=step;if(w<out.length)out[w++]=acc/cnt;acc=0;cnt=0}}}catch(e){err=e}finally{ad.close()}},error:e=>{err=e}});
+  dec.configure(cfg);
+  const WIN=4*1024*1024;let i=0;
+  while(i<S.length&&!err){const a=S[i][0];let j=i;while(j<S.length&&S[j][0]+S[j][1]-a<=WIN&&S[j][0]>=a)j++;if(j===i)j=i+1;
+    const end=S[j-1][0]+S[j-1][1];const ab=new Uint8Array(await file.slice(a,end).arrayBuffer());
+    for(let q=i;q<j;q++){const [o,z,t]=S[q];dec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round((t||0)/ts*1e6),data:ab.subarray(o-a,o-a+z)}))}
+    i=j;if(onP)onP(i/S.length);while(dec.decodeQueueSize>64&&!err)await new Promise(r=>setTimeout(r,5))}
+  try{await dec.flush()}catch(e){if(!err)err=e}try{dec.close()}catch(e){}
+  if(err&&w<8000)return null;
+  return w>8000?out.subarray(0,w):null;
+}
+try{window.mp4Audio8k=mp4Audio8k}catch(e){}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error(src));document.head.appendChild(s)})}
 /* 교사 한 사람만 나오는 고정 촬영: 몸 33곳 + 얼굴 + 두 손 21곳씩(MediaPipe Holistic) */
 const HOLV='0.5.1675471629';let HOL=null;
@@ -1682,7 +1736,7 @@ function demoView(main){
     <label class="btn">받아쓰기 파일 고르기<input type="file" accept=".txt,.srt,.vtt,text/plain" id="dtrf" hidden></label><textarea id="dtr" style="min-height:120px;margin-top:8px" placeholder="00:12 자, 오늘은 자석에 붙는 물건을 찾아볼 거예요.&#10;00:20 민수야, 이 클립을 자석에 대 볼까?"></textarea><p class="note" id="dtrn"></p><div class="row" id="dsttw" hidden><button class="pri" id="dstt">말소리 받아쓰기(AI)</button><span class="sub" id="dsttm" style="margin:0"></span></div></details>
    <div class="row" id="dpick" hidden style="margin-top:8px"><button class="pri" id="dpickgo">교사만 찍혔어요 · 바로 분석</button></div><div id="dmsg" class="sub" style="margin-top:8px"></div><div id="dprog" style="height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px" hidden><i id="dpb" style="display:block;height:100%;width:0;background:var(--board)"></i></div>
   </div><div class="panel"><h2 style="font-size:19px">분석 결과</h2><div id="dres"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div><div id="dtxt"></div>
-   <div class="row"><button class="pri" id="dsup" hidden>언어적·신체적 지원 분석(AI)</button><button id="dai" hidden>10개 영역 AI 피드백</button></div><div id="dsupr"></div><div id="dair"></div></div></div>
+   <p class="sub" id="dautom" style="margin:8px 0 0" role="status"></p><div class="row"><button class="pri" id="dsup" hidden>언어적·신체적 지원 분석(AI)</button><button id="dai" hidden>10개 영역 AI 피드백</button></div><div id="dsupr"></div><div id="dair"></div></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">행동 분류 모델</h2><p class="sub">실연 영상의 자세로 교사 행동을 「학생 쪽 보며 설명 · 판서 · 등 돌림 · 매체·칠판 가리키기 · 순회·이동 · 몸짓·시범」으로 나눠 시간 비율과 흐름을 보여 줍니다. 어깨·팔·골반 위치와 움직임 속도로 판정하는 내장 모델이며, 0.5초마다 판정한 뒤 1초 단위로 정리합니다.</p><div id="dbeh"><p class="sub" style="margin:0">영상을 고르거나 카메라로 실연하면 여기에 결과가 나옵니다.</p></div></div>
   <div class="panel" style="margin-top:16px"><h2 style="font-size:19px">수업실연 평가에서 보는 것</h2><p class="sub" style="margin:0 0 8px">「평가 기준」 화면의 수업실연 평가표 10개 영역(영역마다 2·4·6·8·10점, 합계 100점)과 같습니다.</p><div class="scroll"><table><tr><th>순번</th><th>영역</th><th>확인할 것</th><th>이 화면에서 보는 근거</th></tr><tr><td style="text-align:center">1</td><td>도입·학습 목표</td><td>학습 목표 진술, 성취기준 재구성, 동기 유발</td><td>AI 피드백(실연 조건·장면 사진)</td></tr><tr><td style="text-align:center">2</td><td>전개: 활동 구성과 연계</td><td>활동마다 핵심 개념, 쉬운 것에서 어려운 것으로, 형성평가</td><td>시간대별 움직임 양(활동 전환 지점)</td></tr><tr><td style="text-align:center">3</td><td>정리·평가</td><td>구조화 정리, 차시 예고, 수준별 평가 실연</td><td>AI 피드백</td></tr><tr><td style="text-align:center">4</td><td>수업 자료·매체·보조공학</td><td>자료 선택과 투입 시기, 시각적 지원·보완대체의사소통·보조공학</td><td>손 제스처(매체 가리키기), 장면 사진</td></tr><tr><td style="text-align:center">5</td><td>발문·피드백</td><td>수준별 발문과 대기 시간, 가상 학생 지명, 강화·교정적 피드백</td><td>시선 분배(학생 자리 좌·중·우), 받아쓰기·3초 이상 쉼(대기 시간)</td></tr><tr><td style="text-align:center">6</td><td>의사소통(음성·신체 언어)</td><td>쉬운 어휘, 명료한 음성, 시선·자세·표정·동선</td><td>목소리 빠르기·크기·억양, 시선, 손짓(가리키기·손바닥·손가락), 몸짓(숙임·방향)</td></tr><tr><td style="text-align:center">7</td><td>수업 관리</td><td>매끄러운 전환, 제한 시간 안에 마침, 물리적 환경 조정</td><td>한자리 정지, 움직임 그래프</td></tr><tr><td style="text-align:center">8</td><td>개별화·교수적 수정·UDL</td><td>목표·자료·방법·평가 조정, 다양한 표상·표현·참여</td><td>AI 피드백(실연 조건)</td></tr><tr><td style="text-align:center">9</td><td>행동지원·안전·인력 협력</td><td>예방 → 대체행동 → 강화, 안전 수칙, 실무원 역할 지시</td><td>이동 범위(순회·개별 지원), 칠판 쪽으로 돌아선 시간</td></tr><tr><td style="text-align:center">10</td><td>조건 이행·수업 설명</td><td>조건을 장면으로 드러냄, 수업 의도 설명, 성찰 즉답</td><td>AI 피드백(입력한 조건과 대조)</td></tr></table></div><p class="note">지표 기준(이동 범위 25% 이상, 돌아선 시간 15% 이하 등)은 연습용 참고값입니다. 받아쓰기를 넣으면 5·6·8·9번 영역의 언어적 지원과 신체적 지원을 AI가 나눠 평가합니다. 지역마다 수업실연 시간과 성찰 즉답 문항이 다르니 「실전 모의고사」에서 지역 형식을 확인하세요.</p></div>`;
   const $=id=>main.querySelector('#'+id);let frames=[],shots=[],R=null,step=0.5,voice=null,tr=[],vidW=960,vx=null,dur0=0,sel=null,lsel=null;
@@ -1959,11 +2013,18 @@ JSON만 답하세요: {"lines":[{"t":"00:03","text":"문장"}]}`;
   const finish=(dur,ar,note)=>{R=ANA.analyze(frames,ar,step,voice,vidW);const G=ANA.grade(R);R.grades=G;
     try{const B=BEH.classify(frames,ar,step);R.beh={pct:B.pct,longBack:B.longBack,over10:B.over10,switches:B.switches};$('dbeh').innerHTML=BEH.html(B)}catch(e){$('dbeh').innerHTML='<p class="err">행동 분류 중 오류가 났습니다.</p>'}
     $('dres').innerHTML=demo2HTML(R,G);const tl=$('dres').querySelector('#dtl');if(tl&&!R.fail)drawTL(tl,R);msg(note);
-    $('dai').hidden=!S.sample||R.fail;$('dsup').hidden=!S.sample||R.fail;$('dsupr').innerHTML='';$('dair').innerHTML='';dur0=dur;showTxt();sttReady();
+    $('dai').hidden=!S.sample||R.fail;$('dsup').hidden=!S.sample||R.fail;$('dsupr').innerHTML='';$('dair').innerHTML='';dur0=dur;showTxt();sttReady();setTimeout(autoAI,50);
     const sum=JSON.parse(JSON.stringify(R));delete sum.track;if(sum.move)delete sum.move.pts;if(sum.voice){delete sum.voice.act;delete sum.voice.segs}
     const rec={at:Date.now(),reg:S.reg,metrics:sum};S.mine.__demo=[rec,...(Array.isArray(S.mine.__demo)?S.mine.__demo:[])].slice(0,10);S.local.__demo=S.mine.__demo;saveLocal();pushMine()};
+  /* 분석이 끝나면 받아쓰기 → AI 실연 평가 → 언어적·신체적 지원 분석을 자동으로 이어서 실행(단추를 따로 누르지 않아도 됨) */
+  const autoAI=async()=>{if(!S.sample||!R||R.fail)return;const note=$('dautom');if(note)note.textContent='AI 분석을 자동으로 이어서 하고 있습니다(받아쓰기 → 실연 평가 → 지원 분석).';
+    try{if(!$('dsttw').hidden&&!tr.length)await $('dstt').onclick()}catch(e){}
+    try{if(!$('dai').hidden)await $('dai').onclick()}catch(e){}
+    try{if(!$('dsup').hidden)await $('dsup').onclick()}catch(e){}
+    if(note)note.textContent='AI 분석을 모두 마쳤습니다. 결과는 아래 각 칸에 있습니다.'};
   /* 찍어 둔 영상: 소리 → 장면 차례로 */
-  const decodeVoice=async f=>{try{if(f.size>700*1024*1024)return null;const ab=await f.arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
+  const decodeVoice=async f=>{try{if(/\.(mp4|m4v|mov)$/i.test(f.name||'')||/mp4|quicktime/.test(f.type||'')){const x8=await mp4Audio8k(f,q=>msg(`영상에서 소리를 꺼내는 중… ${Math.round(q*100)}%`)).catch(()=>null);if(x8){vx=x8;return ANA.voiceFeat(x8,8000)}}
+      if(f.size>700*1024*1024)return null;const ab=await f.arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!AC)return null;
       const ctx=new AC(1,8000*2,8000);const buf=await ctx.decodeAudioData(ab);const x=buf.getChannelData(0);const xx=x.length>8000*1800?x.subarray(0,8000*1800):x;if(buf.sampleRate===8000)vx=xx;return ANA.voiceFeat(xx,buf.sampleRate)}catch(e){return null}};
   const run=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const v=$('dv');v.hidden=false;v.muted=true;v.src=URL.createObjectURL(f);frames=[];shots=[];R=null;voice=null;vx=null;tr=[];$('dtr').value='';$('dtrn').textContent='';$('dtxt').innerHTML='';$('dsttw').hidden=true;$('dai').hidden=true;$('dsup').hidden=true;$('dair').innerHTML='';$('dsupr').innerHTML='';
     try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('load'))})}catch(err){msg('이 영상 형식을 열지 못했습니다. 아이폰 영상(.MOV)이면 사진 앱에서 「호환성 우선」으로 다시 저장하거나 mp4로 바꿔 올려 주세요.');return}
@@ -2393,10 +2454,15 @@ function mockRun(s,host,fk){
   }
   function result(){
     seq.forEach(x=>{const t=(answers[x.id]||'').trim();if(t.replace(/\s/g,'').length>=20)saveAnswer(x.id,t,null)});
-    host.innerHTML=`<h2 style="font-size:20px">결과</h2><p class="sub">문항마다 정밀 채점을 누르세요. 채점한 답은 기출 연습 기록에도 남습니다.</p>${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span></div><p class="q" style="font-size:16px;margin:8px 0">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;
-    host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));
+    host.innerHTML=`<h2 style="font-size:20px">결과</h2><p class="sub">답한 문항은 자동으로 채점합니다. 다시 채점하려면 「정밀 채점」을 누르세요.</p>${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span></div><p class="q" style="font-size:16px;margin:8px 0">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;
+    host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));autoGrade(host,answers);
   }
 }
+/* 모의고사가 끝나면 20자 이상 답한 문항을 차례로 자동 채점(AI 채점, 단추를 따로 누르지 않아도 됨) */
+async function autoGrade(host,answers){const bs=[...host.querySelectorAll('[data-g]')].filter(b=>(answers[b.dataset.g]||'').replace(/\s/g,'').length>=20);if(!bs.length)return;
+  const n=document.createElement('p');n.className='sub';n.setAttribute('role','status');n.textContent=`답한 ${bs.length}문항을 자동으로 채점하고 있습니다…`;host.insertBefore(n,host.children[1]||null);
+  for(const b of bs){if(!document.body.contains(b))return;try{await grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b)}catch(e){}}
+  n.textContent=`답한 ${bs.length}문항을 모두 채점했습니다. 채점 결과는 기출 연습 기록에도 남습니다.`}
 function regCard(r,brief){
   if(!r||r==='전체')return brief?'':'<div class="panel"><p class="sub" style="margin:0">위쪽 「내 응시 지역」 또는 표의 지역 이름을 누르면 지역별 분석이 열립니다.</p></div>';
   const g=RG[r];const k=usesKice(r)?'kice':'own';
@@ -2446,7 +2512,7 @@ function mockGen(items,m,r,host){
     host.querySelector('#rpause').onclick=()=>{const b=host.querySelector('#rpause');if(on){clearInterval(timer);on=false;b.textContent='다시 시작';host.querySelector('#rph').textContent='일시정지'}else{on=true;b.textContent='일시정지';host.querySelector('#rph').textContent='남은 평가 시간';clearInterval(timer);timer=setInterval(tk,1000)}};
     host.querySelectorAll('[data-radj]').forEach(b=>b.onclick=()=>{t=Math.max(0,t+(+b.dataset.radj));pool2=t;host.querySelector('#mt').textContent=fmt(t)});
     host.querySelector('#nx').onclick=()=>{answers[x.id]=host.querySelector('#ma').value;room(i+1)};}
-  function result(){clearInterval(timer);recStop();seq.forEach(x=>{const t=(answers[x.id]||'').trim();if(t.replace(/\s/g,'').length>=20)saveAnswer(x.id,t,null)});host.innerHTML=`<h2 style="font-size:20px">결과</h2>${recHTML(r+' 모의면접')}${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><p class="q" style="font-size:16px;margin:0 0 8px">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));recBind(host);}
+  function result(){clearInterval(timer);recStop();seq.forEach(x=>{const t=(answers[x.id]||'').trim();if(t.replace(/\s/g,'').length>=20)saveAnswer(x.id,t,null)});host.innerHTML=`<h2 style="font-size:20px">결과</h2>${recHTML(r+' 모의면접')}${seq.map(x=>`<div class="panel" style="margin-bottom:12px"><p class="q" style="font-size:16px;margin:0 0 8px">${esc(x.q)}</p><div class="box">${esc(answers[x.id]||'(답변 없음)')}</div><div class="row"><button class="pri" data-g="${x.id}">정밀 채점</button></div><div id="r_${x.id}"></div></div>`).join('')}`;host.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(byId(b.dataset.g),answers[b.dataset.g]||'',host.querySelector('#r_'+b.dataset.g),b));recBind(host);autoGrade(host,answers);}
   host.scrollIntoView({behavior:'smooth',block:'start'});
 }
 (function(){const set=t=>{document.documentElement.setAttribute('data-theme',t);const b=document.getElementById('theme');if(b)b.textContent=t==='dark'?'밝게':'어둡게'};let t='light';try{t=localStorage.getItem('mj_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}set(t);document.addEventListener('click',e=>{if(e.target&&e.target.id==='theme'){t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';set(t);try{localStorage.setItem('mj_theme',t)}catch(e){}}})})();
