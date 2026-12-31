@@ -62,7 +62,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;min-height:36px}
 tr.hl td{background:var(--boardbg)}
-.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}.kqb{font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:inherit;cursor:pointer;min-height:36px}.kqb.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit}
 .card:hover{border-color:var(--board)}
@@ -244,7 +244,7 @@ const Q=[
 {id:'23c2',y:2023,lv:'초특',ty:'즉답형',tp:'에듀테크·AI',org:'평가원',seen:'2023학년도 평가원 초특 심층면접 기출(경북 실시 · 교수님 제공 경북 기출 자료)',q:'사회가 변화하여 디지털교육이 중요해지고 있다. 이러한 상황에서 B교사에게 필요한 자질 2가지와 특수교사의 전문성 2가지에 대해서 말하시오.',p:'특수학교의 A교사는 가상현실을 활용한 디지털 교육을 진행한 후 학생들의 흥미가 높아졌으며, 학생들은 디지털 기기를 활용한 학습을 원하는 상태이다. 그래서 A교사가 동료 B교사에게 이를 추천하였지만 B교사는 자신이 디지털에 대한 전문성이 없고 이해가 부족하다고 말한다.',it:['B교사에게 필요한 자질 1','자질 2','특수교사의 전문성 1','전문성 2']},
 {id:'23c3',y:2023,lv:'초특',ty:'즉답형',tp:'교사의 자질·역량',org:'평가원',seen:'2023학년도 평가원 초특 심층면접 기출(경북 실시 · 교수님 제공 경북 기출 자료)',q:'이때 교사에게 필요한 인성적 자질 3가지와 이유를 말하시오.',p:'진로교육계획 수립을 위해 개별화교육협의회 중 학부모와 체험활동의 횟수와 시간 등에 대해 의견이 충돌하는 상태이다.',it:['인성적 자질 1과 이유','인성적 자질 2와 이유','인성적 자질 3과 이유']}
 ];
-const TOPICS=['교육관(교직관)','교사의 자질·역량','교사의 태도·노력','동료교사 관계','교육과정-수업-평가','생활지도','수업방법','에듀테크·AI','교육정책','학급운영·상담'];
+const TOPICS=['교육관(교직관)','교사의 자질·역량','교사의 태도·노력','자질·태도·역량 구분','동료교사 관계','교육과정-수업-평가','생활지도','수업방법','에듀테크·AI','교육정책','학급운영·상담'];
 /* ---------- 2027학년도 지역별 2차(특수) : 각 시·도 시행계획 공고(2026.9.) ---------- */
 // m: 면접 [배점, 문항수, 평가분, 구상분|null], p: 과정안 [배점,분]|null, s: 수업실연 설명, src: 면접 출제, note
 const RG={
@@ -320,7 +320,11 @@ const EXP=[
 {id:'x_cb1',rg:['충북'],lv:'유·초특',ty:'구상형',tp:'생활지도',q:'[1면접실] 학급 내 따돌림 징후를 발견했을 때 특수교사의 생활지도 방안 2가지를 말하시오.',p:'통합학급에서 생활하는 청각장애 학생 유나가 최근 모둠 활동에서 자주 빠지고, 단체 대화방에서 유나만 초대되지 않았다는 사실을 알게 되었다.',it:['생활지도 방안 1','생활지도 방안 2']},
 {id:'x_cb2',rg:['충북'],lv:'유·초특',ty:'구상형',tp:'학급운영·상담',q:'[1면접실] 학기 초 보호자 상담에서 신뢰를 쌓기 위해 준비할 것 2가지를 말하시오.',p:'',it:['준비할 것 1','준비할 것 2']},
 {id:'x_cb3',rg:['충북'],lv:'유·초특',ty:'즉답형',tp:'교사의 자질·역량',q:'[2면접실] 민주시민으로서 교사가 갖추어야 할 자질 1가지를 말하고, 장애학생의 시민성 교육과 연결하여 설명하시오.',p:'',it:['교사의 시민적 자질','장애학생 시민성 교육과의 연결']},
-{id:'x_cb4',rg:['충북'],lv:'유·초특',ty:'즉답형',tp:'교육정책',q:'[2면접실] 충북교육의 「몸근육·마음근육」 정책을 특수학급 운영에 적용하는 방안을 말하시오.',p:'',it:['몸근육 적용','마음근육 적용']}
+{id:'x_cb4',rg:['충북'],lv:'유·초특',ty:'즉답형',tp:'교육정책',q:'[2면접실] 충북교육의 「몸근육·마음근육」 정책을 특수학급 운영에 적용하는 방안을 말하시오.',p:'',it:['몸근육 적용','마음근육 적용']},
+{"id": "x_k4", "rg": ["평가원"], "lv": "중특", "ty": "즉답형", "tp": "자질·태도·역량 구분", "q": "신규 특수교사로서 자신이 가장 갖추고 싶은 인성적 자질 1가지, 교직 태도 1가지, 전문성 1가지를 서로 겹치지 않게 말하고, 이를 기르기 위한 노력 방안을 하나씩 말하시오.", "p": "", "it": ["인성적 자질과 노력 방안", "교직 태도와 노력 방안", "전문성과 노력 방안"]},
+{"id": "x_k3", "rg": ["평가원"], "lv": "중특", "ty": "구상형", "tp": "자질·태도·역량 구분", "q": "다음 상황에서 특수교사에게 필요한 인성적 자질, 교직 태도, 전문성(역량)을 각각 1가지씩 구분하여 말하고, 각각을 실천하는 구체적인 행동을 말하시오.", "p": "고등학교 특수학급 3학년 지적장애 학생 서진이는 졸업 후 제과점에서 일하고 싶어 한다. 보호자는 「아이가 사회에 나가 상처받을까 봐」 복지관 주간보호를 원하고, 진로 담당 교사는 「특수학급 학생은 특수교사가 알아서 하라」며 진로 상담에 참여하지 않는다.", "it": ["인성적 자질과 실천 행동", "교직 태도와 실천 행동", "전문성(역량)과 실천 행동"]},
+{"id": "x_k2", "rg": ["평가원"], "lv": "유·초특", "ty": "즉답형", "tp": "자질·태도·역량 구분", "q": "아래 교사의 말에서 부족한 것이 인성적 자질인지, 교직 태도인지, 전문성인지 각각 판단하고 그 이유를 말하시오.", "p": "교사 A: 「학생 행동의 기능을 어떻게 평가하는지 몰라서 그냥 벌점을 줬어요.」\n교사 B: 「통합학급 선생님 의견은 들어 봐야 소용없어서 제 방식대로 해요.」\n교사 C: 「솔직히 이 학생은 정이 안 가서 눈을 마주치기도 싫어요.」", "it": ["교사 A 판단과 이유", "교사 B 판단과 이유", "교사 C 판단과 이유"]},
+{"id": "x_k1", "rg": ["평가원"], "lv": "유·초특", "ty": "구상형", "tp": "자질·태도·역량 구분", "q": "다음 상황에서 특수교사에게 필요한 인성적 자질, 교직 태도, 전문성(역량)을 각각 1가지씩 구분하여 말하고, 각각을 실천하는 구체적인 행동을 말하시오.", "p": "특수학급에 새로 배치된 자폐성장애 학생 하람이는 수업 중 갑자기 큰 소리를 내며 교실을 뛰어다닌다. 통합학급 교사는 「특수학급에서 계속 데리고 있어 달라」고 요청했고, 보호자는 「우리 아이 때문에 다른 반 아이들이 피해를 본다는 말을 들을까 봐 걱정된다」며 울먹였다.", "it": ["인성적 자질과 실천 행동", "교직 태도와 실천 행동", "전문성(역량)과 실천 행동"]},
 ];
 
 
@@ -553,7 +557,7 @@ const ADJ=['차분한','씩씩한','꼼꼼한','다정한','성실한','용감�
 const DEV=(()=>{const ua=navigator.userAgent||'';const plat=(navigator.userAgentData&&navigator.userAgentData.platform)||'';
   const touch=(navigator.maxTouchPoints||0)>0;const android=/Android/i.test(ua)||/Android/i.test(plat)||(/Linux/i.test(ua)&&!/CrOS/i.test(ua)&&touch);
   return {android,ios:/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&touch),kakao:/KAKAOTALK/i.test(ua),inapp:/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua),samsung:/SamsungBrowser/i.test(ua)}})();
-const APP_VER='판 1231-31';
+const APP_VER='판 1231-32';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const main=document.getElementById('main');
 const byId=id=>Q.find(x=>x.id===id);
@@ -573,6 +577,9 @@ let timer=null;
 const hlq=h=>h.replace(/((?:각각\s?)?(?:\d|한|두|세|네|다섯)\s?가지(?:씩)?|각각|순서대로|이유|그 이유)/g,'<mark class="hl">$1</mark>');
 const LVNM=lv=>lv==='중특'?'중등특수':lv==='유·초특'?'유아·초등특수':'초등특수';
 function lvTag(lv){return `<span class="tag lvt ${lv==='중특'?'lv-m':'lv-e'}">${LVNM(lv)}</span>`}
+const KQZ=[["교사는 학생이 실수해도 화내지 않고 끝까지 기다린다.", "자질", "기다리는 마음은 교사가 지닌 성품이므로 인성적 자질(인내)입니다."], ["교사는 통합학급 교사의 의견을 먼저 묻고 함께 결정하려 한다.", "태도", "사람과 상황을 대하는 마음가짐과 행동 경향이므로 교직 태도(협력적 태도)입니다."], ["교사는 기능평가를 실시해 문제행동의 기능을 찾아낸다.", "역량", "지식과 기술로 실제 수행하는 능력이므로 전문성(역량)입니다."], ["교사는 교직을 학생의 삶에 책임지는 전문직이라고 본다.", "교직관", "교직 자체를 바라보는 관점이므로 교직관(전문직관)입니다."], ["교사는 자신의 수업 영상을 보며 부족한 점을 고치려 한다.", "태도", "스스로를 돌아보는 일하는 자세이므로 교직 태도(성찰적 태도)입니다."], ["교사는 학생의 아픔을 자기 일처럼 느낀다.", "자질", "내면의 성품이므로 인성적 자질(공감)입니다."], ["교사는 시각장애 학생을 위해 시험지를 확대하고 시간을 조정한다.", "역량", "평가 조정을 실제로 실행하는 능력이므로 전문성(역량)입니다."], ["교사는 낯선 에듀테크 도구도 먼저 배워 보려 한다.", "태도", "변화를 대하는 자세이므로 교직 태도(개방적·학습하는 태도)입니다."], ["교사는 AAC 앱을 학생의 어휘 수준에 맞게 구성한다.", "역량", "보조공학을 설계·적용하는 능력이므로 전문성(역량)입니다."], ["교사는 맡은 학생의 일을 남에게 미루지 않고 끝까지 책임진다.", "자질", "책임감은 교사의 성품이므로 인성적 자질입니다. 「책임 있는 태도로 협의에 임한다」처럼 상황을 대하는 방식으로 쓰면 태도가 됩니다."], ["교사는 장애가 있어도 모든 학생이 배울 수 있다고 믿고 가르친다.", "교직관", "교육과 학생을 바라보는 신념이므로 교직관(교육관)입니다."], ["교사는 보호자와 갈등이 생겨도 감정적으로 맞서지 않고 경청한다.", "태도", "갈등 상황을 대하는 방식이므로 교직 태도(경청하는 태도)입니다. 그 바탕의 성품은 자질(공감·인내)로 말할 수 있습니다."]];
+function kqzHTML(){return `<details class="hist kqz" style="margin:8px 0"><summary>헷갈리는 자질·태도·역량 구분하기 (12문항 연습)</summary><div class="box" style="margin-top:6px;white-space:normal"><p style="margin:0 0 6px">인성적 자질: 교사가 어떤 사람인가 — 마음과 성품 (공감, 인내, 책임감, 존중)</p><p style="margin:0 0 6px">교직 태도: 상황과 사람을 어떻게 대하는가 — 마음가짐과 행동 경향 (협력적, 개방적, 성찰적, 경청하는 태도)</p><p style="margin:0 0 6px">전문성(역량): 실제로 무엇을 할 수 있는가 — 지식과 기술의 실행 (기능평가, 평가 조정, 협력교수, AAC 적용)</p><p style="margin:0">교직관: 교직과 교육을 어떻게 바라보는가 — 관점과 신념 (전문직관, 성직관, 노동직관)</p></div><p class="note" style="margin:6px 0">답할 때 말끝으로 구분하세요. 자질은 「~한 마음」, 태도는 「~하려는 태도」, 역량은 「~할 수 있는 능력」, 교직관은 「교직은 ~라고 생각합니다」.</p>${KQZ.map((z,i)=>`<div class="kq" data-i="${i}" style="border-top:1px solid var(--line,#ddd);padding:8px 0"><p style="margin:0 0 6px">${i+1}. ${esc(z[0])}</p><div class="chips">${['자질','태도','역량','교직관'].map(c=>`<button class="kqb" data-i="${i}" data-c="${c}">${c==='자질'?'인성적 자질':c==='태도'?'교직 태도':c==='역량'?'전문성(역량)':'교직관'}</button>`).join('')}</div><p class="note kqr" style="margin:6px 0 0"></p></div>`).join('')}<p class="note kqs" style="margin:6px 0 0"></p><p class="note" style="margin:4px 0 0">실제 면접 연습은 아래 주제 「자질·태도·역량 구분」 문항 4개로 이어서 해 보세요.</p></details>`}
+function kqzBind(){let ok=0,done={};main.querySelectorAll('.kqb').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,z=KQZ[i],box=b.closest('.kq');box.querySelectorAll('.kqb').forEach(x=>x.classList.toggle('on',x===b));const r=box.querySelector('.kqr');const good=b.dataset.c===z[1];r.textContent=(good?'맞았습니다. ':'다시 보세요. 정답은 '+({자질:'인성적 자질',태도:'교직 태도',역량:'전문성(역량)',교직관:'교직관'})[z[1]]+'입니다. ')+z[2];if(!(i in done)){done[i]=good;if(good)ok++}const n=Object.keys(done).length;main.querySelector('.kqs').textContent=`첫 선택 기준 ${n}문항 중 ${ok}문항 정답`})}
 function sheetHTML(x){return `<div class="sheet"><div class="meta"><span class="tag">${x.kind==='예상'?'2027 예상':x.kind==='변형'?x.y+'학년도 '+esc(x.org)+' 기출 변형':x.y+'학년도 '+esc(x.org)}</span><span class="tag ${rel(x,S.reg)[0]}">${esc(rel(x,S.reg)[1])}</span>${lvTag(x.lv)}<span class="tag">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span><span class="tag g">${esc(x.kind==='예상'?'2027 '+x.rg.join('·')+(x.rg[0]==='평가원'?' 공동':'')+' 예상 문제':(x.seen||SEEN[x.id.slice(0,3)]||'평가원 공동 문항'))}</span></div><p class="q">${hlq(esc(x.q))}</p><div class="passage">${esc(x.p)}</div>${(x.sub||[]).map(s=>`<p class="subq">${esc(s)}</p>`).join('')}${x.kind==='변형'&&x.base?(()=>{const o=Q.find(z=>z.id===x.base);return o?`<details class="hist vorig"><summary>원래 기출 문항 보기 (${o.y}학년도 ${esc(o.org)} ${esc(o.ty)})</summary><div class="box" style="margin-top:4px">${esc(o.q)}${o.p?'\n\n'+esc(o.p):''}</div><p class="note" style="margin-top:4px">원래 문항과 답의 방향이 어떻게 달라지는지 비교해 보세요.</p></details>`:''})():''}${INTENT[x.id]?`<details class="hist"><summary>출제 의도와 감점 주의(답한 뒤 확인 권장)</summary><div class="box" style="margin-top:4px">출제 의도\n${INTENT[x.id].i.map(t=>'· '+esc(t)).join('\n')}\n\n감점 주의\n${INTENT[x.id].w.map(t=>'· '+esc(t)).join('\n')}</div><p class="note" style="margin-top:4px">평가원 면접 기출분석 자료(확알면 임용면접 PASS, 2023~2026)를 참고해 정리했습니다.</p></details>`:''}<p class="note">요구 항목 ${x.it.length}개 · 구상 ${fmt(tf(x)[0])} · 답변 ${fmt(tf(x)[1])}${tf(x)[2]?' · '+esc(tf(x)[2]):''}</p></div>`}
 function practice(x,host,opts={}){
   clearInterval(timer);
@@ -793,6 +800,38 @@ const BASE_MODELS={
 };
 
 const BASE_C={
+"x_k1":`구분해서 말하겠습니다. 자질은 제가 어떤 사람인가, 태도는 상황을 어떻게 대하는가, 역량은 실제로 무엇을 할 수 있는가로 나누어 답하겠습니다.
+
+첫째, 인성적 자질은 공감입니다. 보호자가 울먹이는 이유는 아이가 거부당할지 모른다는 두려움입니다. 저는 해결책보다 먼저 「어머님이 얼마나 마음 졸이셨을지 짐작됩니다」라고 감정을 그대로 받아 주고, 하람이의 좋은 모습을 하나 전하며 상담을 시작하겠습니다.
+
+둘째, 교직 태도는 협력적 태도입니다. 통합학급 선생님의 요청을 거절하거나 그대로 따르는 대신, 함께 해결할 문제로 다루겠습니다. 소리 내기가 주로 어느 시간에 나타나는지 같이 기록해 보자고 제안하고, 주 1회 짧은 협의 시간을 정하겠습니다.
+
+셋째, 전문성은 긍정적 행동지원 역량입니다. 기능평가로 소리 내기와 뛰어다니기의 기능을 확인하겠습니다. 감각 자극이나 회피 같은 기능에 맞추어 시각적 일과표, 휴식 요청 카드, 감각 휴식 공간을 마련하고, 대체행동을 가르치며 그 결과를 자료로 점검하겠습니다.
+
+자질은 마음, 태도는 대하는 방식, 역량은 실행 능력입니다. 세 가지를 함께 갖출 때 하람이가 통합학급에 남을 수 있다고 생각합니다.`,
+"x_k2":`교사 A는 전문성이 부족합니다. 기능평가 방법을 모르는 것은 지식과 기술, 즉 할 수 있는 능력의 문제이기 때문입니다. 연수와 사례 협의로 채울 수 있습니다.
+
+교사 B는 교직 태도가 부족합니다. 의견을 들을 능력이 없는 것이 아니라, 동료를 대하는 마음가짐이 닫혀 있기 때문입니다. 협력적이고 개방적인 태도가 필요합니다.
+
+교사 C는 인성적 자질이 부족합니다. 학생을 향한 마음, 즉 교사의 성품인 공감과 학생에 대한 존중이 흔들리고 있기 때문입니다. 행동보다 사람 자체를 거부하는 감정이 드러납니다.
+
+정리하면 모르는 것은 역량, 대하는 방식은 태도, 마음과 성품은 자질로 구분합니다.`,
+"x_k3":`구분하여 말하겠습니다.
+
+첫째, 인성적 자질은 학생을 믿는 존중입니다. 서진이를 보호받아야 할 대상이 아니라 자기 삶을 결정할 주체로 보겠습니다. 상담 자리에서 서진이에게 먼저 「너는 어떻게 하고 싶니」라고 묻고, 그 말을 기록으로 남기겠습니다.
+
+둘째, 교직 태도는 책임감 있는 협력의 태도입니다. 진로 담당 교사가 빠진다고 혼자 떠안지 않겠습니다. 개별화교육지원팀에 진로 담당 교사가 참여해야 하는 근거를 설명하고, 맡을 일을 작게 나누어 함께하자고 요청하겠습니다.
+
+셋째, 전문성은 전환교육 역량입니다. 직업평가와 현장 중심 평가로 서진이의 제과 관련 기능을 확인하고, 지역 제과점과 연계한 현장실습을 계획하겠습니다. 보호자에게는 실습 결과 자료를 보여 드리며 지원 고용이라는 중간 단계를 안내하겠습니다.`,
+"x_k4":`서로 겹치지 않게 말하겠습니다.
+
+인성적 자질은 인내입니다. 학생의 변화가 느려도 기다리는 마음입니다. 매주 학생별로 작은 성장 하나를 기록하며 이 마음을 기르겠습니다.
+
+교직 태도는 성찰적 태도입니다. 제 수업과 판단을 늘 돌아보는 자세입니다. 수업 후 5분 성찰 일지를 쓰고, 한 학기에 두 번 동료에게 수업을 공개해 의견을 듣겠습니다.
+
+전문성은 보조공학과 AAC 활용 역량입니다. 말로 표현하기 어려운 학생에게 의사소통 수단을 주는 실행 능력입니다. 특수교육지원센터 연수를 이수하고, 학급에서 앱과 그림 카드를 직접 적용한 결과를 자료로 쌓겠습니다.
+
+자질은 마음, 태도는 일하는 자세, 전문성은 실행 능력이라 세 가지가 겹치지 않습니다.`,
 "20c1":`(가)와 (나)에 대해 차례로 말하겠습니다.
 
 (가) 두 교사의 평가 방법의 문제점은 개별화된 평가 조정이 이루어지지 않았다는 점입니다.
@@ -2582,7 +2621,8 @@ const views={
   const L=pool().filter(x=>(f.y=='전체'||x.y==f.y)&&(f.lv=='전체'||x.lv==f.lv)&&(f.ty=='전체'||x.ty==f.ty)&&(f.tp=='전체'||x.tp==f.tp)&&(f.kd=='전체'||(f.kd==='예상'?x.kind==='예상':f.kd==='기출 변형'?x.kind==='변형':f.kd==='평가원 기출'?(x.kind==='기출'&&x.org==='평가원'):(x.kind==='기출'&&x.org!=='평가원'))));
   const r=S.reg;const gname=x=>LVNM(x.lv)+' · '+gname0(x);const gname0=x=>{const k=rel(x,r)[0];if(x.kind==='변형')return x.org==='평가원'?'평가원 기출 변형 문제':x.org+' 기출 변형 문제';if(x.kind==='기출'){if(x.org!=='평가원'){const bk=/자료집/.test(x.seen||'');return r==='전체'?(bk?'지역 자체 기출 ('+x.org+' 기출 자료집)':'지역 자체 기출 (응시자 복기)'):r+' 실제 기출'+(bk?' (기출 자료집)':' (응시자 복기)')}if(r==='전체')return '평가원 공동 기출';return ownL(r,x.lv)?'평가원 공동 기출 · 참고용 ('+r+' 자체 출제 직렬)':'평가원 공동 기출 · '+r+'에서 그대로 출제되는 문항'}return r==='전체'?'2027 예상 문제':(k==='own'?'2027 '+r+' 예상 문제':'2027 평가원 공동 예상 문제')};let lastG='';
   const nOwn=Q.filter(x=>x.kind==='기출'&&x.org!=='평가원').length;
-  main.innerHTML=`<h2>기출 연습</h2><p class="sub">${S.reg==='전체'?'전체 지역':esc(S.reg)+' 응시자 기준'} ${L.length}문항 · 평가원 기출(2020~2026) ${Q.filter(x=>x.kind==='기출'&&x.org==='평가원').length}문항, 지역 자체 기출 ${nOwn}문항, 2027 지역별 예상 문제 ${EXP.length}문항. 위쪽 「내 응시 지역」을 고르면 그 지역에서 실제로 쓰는 문항이 먼저 나오고, 자체 출제 지역에서는 평가원 기출이 참고용으로 따로 묶입니다. 타이머도 그 지역의 문항당 시간으로 바뀝니다.</p>${regCard(S.reg,true)}<div class="yrow"><div class="sub" style="margin:0 0 4px">학교급을 고르면 초등특수·중등특수 문항만 따로 봅니다</div><div class="chips">${[['전체','초등·중등 모두'],['초특','초등특수'],['중특','중등특수']].map(([v,t])=>`<button class="chip lvchip ${v==='중특'?'lv-m':v==='초특'?'lv-e':''} ${f.lv==v?'on':''}" data-k="lv" data-v="${v}">${t}</button>`).join('')}</div></div><div class="yrow"><div class="sub" style="margin:0 0 4px">연도를 고르면 그해 구상형과 즉답형을 한 번에 보여 줍니다</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${['전체',...new Set(pool().map(x=>x.y))].sort((a,b)=>a==='전체'?-1:b==='전체'?1:b-a).map(v=>`<button class="chip ${f.y==v?'on':''}" data-k="y" data-v="${v}" style="flex:none">${v==='전체'?'전체 연도':v+'학년도'}</button>`).join('')}</div></div><details class="fdet" ${innerWidth>860||Object.entries(f).some(([k,v])=>v!=='전체')?'open':''}><summary>조건 고르기 · 출처·연도·구분·유형·주제${Object.entries(f).filter(([k,v])=>v!=='전체').map(([k,v])=>' · '+v).join('')}</summary><div class="filters">${opt('kd',['지역 기출','평가원 기출','기출 변형','예상'])}${opt('y',[...new Set(pool().map(x=>x.y))].sort((a,b)=>b-a))}${opt('lv',['유·초특','초특','중특'])}${opt('ty',['구상형','즉답형'])}${opt('tp',TOPICS)}</div></details><div class="list">${(()=>{const go={};L.forEach(x=>{const g=gname(x);if(!(g in go))go[g]=Object.keys(go).length});return L.map((x,i)=>[x,i]).sort((a,b)=>((a[0].lv==='중특')-(b[0].lv==='중특'))||go[gname(a[0])]-go[gname(b[0])]||(a[0].ty==='구상형'?0:1)-(b[0].ty==='구상형'?0:1)||a[1]-b[1]).map(a=>a[0])})().map(x=>{const gn=gname(x)+' · '+x.ty;const hd=gn!==lastG?`<div class="grp">${esc(gn)} ${L.filter(z=>gname(z)+' · '+z.ty===gn).length}문항</div>`:'';lastG=gn;return hd+`<button class="card" data-id="${x.id}"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${lvTag(x.lv)}<span class="tag">${x.y}</span><span class="tag ${rel(x,r)[0]}">${esc(rel(x,r)[1])}</span><span class="tag g">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span></div><div class="qt">${esc(x.q)}</div>${mineOf(x.id)?`<div class="done">${mineOf(x.id).grade?'채점 완료':'답안 저장됨'}</div>`:''}</button>`}).join('')||'<div class="empty">조건에 맞는 문항이 없습니다.</div>'}</div><div id="pv" style="margin-top:22px"></div>`;
+  main.innerHTML=`<h2>기출 연습</h2><p class="sub">${S.reg==='전체'?'전체 지역':esc(S.reg)+' 응시자 기준'} ${L.length}문항 · 평가원 기출(2020~2026) ${Q.filter(x=>x.kind==='기출'&&x.org==='평가원').length}문항, 지역 자체 기출 ${nOwn}문항, 2027 지역별 예상 문제 ${EXP.length}문항. 위쪽 「내 응시 지역」을 고르면 그 지역에서 실제로 쓰는 문항이 먼저 나오고, 자체 출제 지역에서는 평가원 기출이 참고용으로 따로 묶입니다. 타이머도 그 지역의 문항당 시간으로 바뀝니다.</p>${regCard(S.reg,true)}${kqzHTML()}<div class="yrow"><div class="sub" style="margin:0 0 4px">학교급을 고르면 초등특수·중등특수 문항만 따로 봅니다</div><div class="chips">${[['전체','초등·중등 모두'],['초특','초등특수'],['중특','중등특수']].map(([v,t])=>`<button class="chip lvchip ${v==='중특'?'lv-m':v==='초특'?'lv-e':''} ${f.lv==v?'on':''}" data-k="lv" data-v="${v}">${t}</button>`).join('')}</div></div><div class="yrow"><div class="sub" style="margin:0 0 4px">연도를 고르면 그해 구상형과 즉답형을 한 번에 보여 줍니다</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${['전체',...new Set(pool().map(x=>x.y))].sort((a,b)=>a==='전체'?-1:b==='전체'?1:b-a).map(v=>`<button class="chip ${f.y==v?'on':''}" data-k="y" data-v="${v}" style="flex:none">${v==='전체'?'전체 연도':v+'학년도'}</button>`).join('')}</div></div><details class="fdet" ${innerWidth>860||Object.entries(f).some(([k,v])=>v!=='전체')?'open':''}><summary>조건 고르기 · 출처·연도·구분·유형·주제${Object.entries(f).filter(([k,v])=>v!=='전체').map(([k,v])=>' · '+v).join('')}</summary><div class="filters">${opt('kd',['지역 기출','평가원 기출','기출 변형','예상'])}${opt('y',[...new Set(pool().map(x=>x.y))].sort((a,b)=>b-a))}${opt('lv',['유·초특','초특','중특'])}${opt('ty',['구상형','즉답형'])}${opt('tp',TOPICS)}</div></details><div class="list">${(()=>{const go={};L.forEach(x=>{const g=gname(x);if(!(g in go))go[g]=Object.keys(go).length});return L.map((x,i)=>[x,i]).sort((a,b)=>((a[0].lv==='중특')-(b[0].lv==='중특'))||go[gname(a[0])]-go[gname(b[0])]||(a[0].ty==='구상형'?0:1)-(b[0].ty==='구상형'?0:1)||a[1]-b[1]).map(a=>a[0])})().map(x=>{const gn=gname(x)+' · '+x.ty;const hd=gn!==lastG?`<div class="grp">${esc(gn)} ${L.filter(z=>gname(z)+' · '+z.ty===gn).length}문항</div>`:'';lastG=gn;return hd+`<button class="card" data-id="${x.id}"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap">${lvTag(x.lv)}<span class="tag">${x.y}</span><span class="tag ${rel(x,r)[0]}">${esc(rel(x,r)[1])}</span><span class="tag g">${esc(x.ty)}</span><span class="tag g">${esc(x.tp)}</span></div><div class="qt">${esc(x.q)}</div>${mineOf(x.id)?`<div class="done">${mineOf(x.id).grade?'채점 완료':'답안 저장됨'}</div>`:''}</button>`}).join('')||'<div class="empty">조건에 맞는 문항이 없습니다.</div>'}</div><div id="pv" style="margin-top:22px"></div>`;
+  kqzBind();
   if(f.y!=='전체'){const LS2=pool().filter(x=>x.y==f.y&&(f.lv=='전체'||x.lv==f.lv)&&(f.tp=='전체'||x.tp==f.tp)&&(f.kd=='전체'||(f.kd==='예상'?x.kind==='예상':f.kd==='기출 변형'?x.kind==='변형':f.kd==='평가원 기출'?(x.kind==='기출'&&x.org==='평가원'):(x.kind==='기출'&&x.org!=='평가원')))&&(r==='전체'||x.rg.includes(r)||usesKice(r)||x.org===r));
     const sets={};LS2.forEach(x=>{const k=(x.kind==='예상'?'예상':x.kind==='변형'?'변형·'+x.org:x.org)+'|'+x.lv;(sets[k]=sets[k]||[]).push(x)});
     const keys=Object.keys(sets).sort((a,b)=>{const o=k=>k.startsWith(r+'|')?0:k.startsWith('평가원')?1:k.startsWith('변형')?2.5:k.startsWith('예상')?3:2;const l=k=>k.endsWith('중특')?1:0;return o(a)-o(b)||l(a)-l(b)||a.localeCompare(b)});
